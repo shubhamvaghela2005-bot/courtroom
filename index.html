@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="theme-color" content="#3A2418"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Courtroom: State v. Menon</title>
+<style>
+:root{--bg:#0F172A;--panel:#1E293B;--ink:#F1F5F9;--mut:#94A3B8;--gold:#FBBF24;--good:#34D399;--bad:#F87171;--line:#334155}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,system-ui,sans-serif;overscroll-behavior:none}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{background:#3A2418}#stage{position:relative;max-width:520px;height:100%;margin:0 auto;touch-action:none;user-select:none;overflow:hidden}
+canvas{width:100%;height:100%;display:block;object-fit:contain;object-position:top}
+#hud{position:absolute;left:8px;right:8px;top:8px;display:flex;flex-direction:column;gap:4px;pointer-events:none}
+#obj{position:relative;overflow:hidden;display:flex;align-items:center;gap:6px;background:#000A;border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-weight:600;font-size:13px;line-height:1.25}
+#objt{flex:1}
+#mute,#pause{pointer-events:auto;background:none;border:1px solid var(--line);border-radius:5px;color:var(--ink);font-size:13px;line-height:1;padding:3px 6px;cursor:pointer}
+#gw{display:flex;align-items:center;gap:8px;background:#000A;border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+#gw b{font:700 15px 'sans-serif-condensed','Roboto Condensed','Arial Narrow',sans-serif;letter-spacing:.06em;white-space:nowrap}
+#cn{min-width:24px;text-align:right}
+#tr{flex:1;height:12px;background:#2B3848;border-radius:3px;position:relative;overflow:hidden}
+#tr::before,#tr::after{content:'';position:absolute;top:0;bottom:0;width:1px;background:#F1F5F988;z-index:2}
+#tr::before{left:50%}#tr::after{left:80%}
+#tr.up{animation:glU .95s ease-out}#tr.dn{animation:glD .95s ease-out}
+@keyframes glU{0%{box-shadow:0 0 0 0 #FBBF2400}25%{box-shadow:0 0 16px 4px #FBBF24dd}100%{box-shadow:0 0 0 0 #FBBF2400}}
+@keyframes glD{0%{box-shadow:0 0 0 0 #F0645A00}25%{box-shadow:0 0 16px 4px #F0645Add}100%{box-shadow:0 0 0 0 #F0645A00}}
+#fl{position:absolute;inset:0 auto 0 0;width:30%;background:var(--gold);transition:width .8s cubic-bezier(.2,.8,.2,1),background .5s;overflow:hidden}
+#fl::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,#FFFFFF66,transparent);transform:translateX(-100%);animation:shn 2.6s infinite}
+@keyframes shn{to{transform:translateX(100%)}}
+#ex{display:flex;gap:5px}#ex span{flex:1;text-align:center;font:600 12px system-ui,sans-serif;padding:3px 2px;border-radius:5px;border:1px solid var(--line);background:#000A;color:#5C6878;white-space:nowrap;overflow:hidden;transition:color .3s,border-color .3s}#ex span.on{border-color:var(--gold);color:var(--gold)}#ex span.us{border-color:#2F6B4B;color:#5CC38C99;text-decoration:line-through}
+#ex span.pop{animation:chip .75s ease-out}
+@keyframes chip{0%{transform:scale(1)}30%{transform:scale(1.28);box-shadow:0 0 14px 3px #FBBF24cc;background:#FBBF2444}100%{transform:scale(1);box-shadow:0 0 0 0 #FBBF2400}}
+#pips{display:flex;gap:5px}#pips i{width:11px;height:11px;border-radius:50%;border:2px solid var(--mut)}#pips i.on{background:var(--gold);border-color:var(--gold)}
+#dlg{position:absolute;left:8px;right:8px;bottom:8px;max-height:62%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:8px;padding:14px;display:none;flex-direction:column;gap:10px;box-shadow:0 8px 30px #000A;transform:translateY(40px) scale(.97);opacity:0;transition:transform .38s cubic-bezier(.2,.9,.25,1.1),opacity .3s}#dlg.show{transform:none;opacity:1}#dlg>*{animation:rise .4s both}#dlg>:nth-child(2){animation-delay:.08s}#dlg>:nth-child(3){animation-delay:.14s}#dlg>:nth-child(4){animation-delay:.2s}#dlg>:nth-child(n+5){animation-delay:.26s}@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}#dim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s}#dim.show{opacity:.35}
+#dlg h2{margin:0;font:700 22px 'sans-serif-condensed','Roboto Condensed','Arial Narrow',sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--gold)}
+#dlg p{margin:0}
+.ch{background:#1C2735;border:1.5px solid var(--line);color:var(--ink);border-radius:6px;padding:11px 12px;text-align:left;font:inherit;cursor:pointer;min-height:44px}
+.ch:active{transform:scale(.99)}.ch.go{background:var(--gold);color:#1A1405;font-weight:700;border-color:var(--gold);text-align:center}
+.pl{font-weight:600}.mi{color:var(--bad)}.pu{color:var(--good)}.mu{color:var(--mut)}
+.big{position:relative;font:700 44px 'sans-serif-condensed','Roboto Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.05em;border:5px double currentColor;border-radius:4px;padding:2px 14px;align-self:flex-start;transform:rotate(-3deg)}
+.big.sm{font-size:30px;border-width:4px}
+#dlg>.big{animation:stamp .55s var(--d,.25s) cubic-bezier(.2,1.5,.4,1) both}
+@keyframes stamp{0%{opacity:0;transform:scale(3.4) rotate(-16deg)}60%{opacity:1;transform:scale(.9) rotate(-3deg)}100%{opacity:1;transform:scale(1) rotate(-3deg)}}
+.row{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line);animation:rise .45s both}
+.row .ic{font:700 20px/1.1 system-ui,sans-serif;width:22px;text-align:center;flex:none}
+.sm2{font-size:14px;color:var(--mut)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#fade{position:absolute;inset:0;background:#05070B;opacity:0;pointer-events:none;transition:opacity .42s ease;z-index:30}#fade.on{opacity:1;pointer-events:auto}
+#ban{position:absolute;left:0;right:0;top:30%;text-align:center;font:700 40px/1.1 'sans-serif-condensed','Roboto Condensed','Arial Narrow',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);text-shadow:0 2px 14px #000;pointer-events:none;opacity:0;z-index:15}
+#ban small{display:block;margin-top:4px;font:600 14px system-ui,sans-serif;letter-spacing:.05em;color:var(--ink);text-transform:none}
+#ban.show{animation:ban 2s ease both}
+@keyframes ban{0%{opacity:0;transform:scale(1.3)}14%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-12px)}}
+.fly{position:absolute;left:0;top:0;width:24px;height:30px;margin:-15px 0 0 -12px;background:#FFFFFF;border-top:6px solid var(--gold);border-radius:2px;box-shadow:0 2px 8px #000A,0 0 16px #FBBF24aa;z-index:25;pointer-events:none;color:#1A1405;font:700 14px 'sans-serif-condensed','Roboto Condensed','Arial Narrow',sans-serif;display:flex;align-items:center;justify-content:center}
+#ttl{position:absolute;inset:0;z-index:20;display:none;overflow:auto;padding:18px;background:radial-gradient(ellipse at 50% 25%,#141C27,#05070B);transition:opacity .6s}
+#ttl.out{opacity:0;pointer-events:none}
+.ti{margin:auto;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;width:100%}
+.ti>*{animation:rise .7s both}.ti>:nth-child(2){animation-delay:.12s}.ti>:nth-child(3){animation-delay:.24s}.ti>:nth-child(4){animation-delay:.36s}.ti>:nth-child(5){animation-delay:.5s}.ti>:nth-child(6){animation-delay:.65s}
+.ti .k{font:600 12px system-ui,sans-serif;letter-spacing:.32em;color:var(--mut);text-transform:uppercase}
+.ti h1{margin:0;font:700 56px/1 'sans-serif-condensed','Roboto Condensed','Arial Narrow',sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.ti h1 span{color:var(--gold)}
+.ti .rule{width:140px;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.ti .case,.ti .how{width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;padding:10px 14px;font-size:14px}
+.ti dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 12px}.ti dt{color:var(--mut);font-weight:600}.ti dd{margin:0}
+.ti .how ol{margin:6px 0 0;padding-left:20px;color:var(--mut)}.ti .how li{margin-bottom:3px}
+.ti #start{width:100%;position:sticky;bottom:0;box-shadow:0 -10px 14px #05070B}
+.seg{display:flex;gap:6px;width:100%}
+.sg{flex:1;background:#1C2735;border:1.5px solid var(--line);color:var(--mut);border-radius:6px;padding:8px 4px;font:600 14px system-ui,sans-serif;cursor:pointer;min-height:40px}
+.sg.on{border-color:var(--gold);color:var(--gold);background:#2A2414}
+.sdn{font-size:13px;color:var(--mut);min-height:2.6em;width:100%;text-align:left}
+.ti>:nth-child(n+7){animation-delay:.7s}
+#tmb{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--gold)}
+#jw{display:flex;align-items:center;gap:8px;background:#000A;border:1px solid var(--line);border-radius:6px;padding:3px 8px}
+#jw b{font:700 13px 'sans-serif-condensed','Roboto Condensed','Arial Narrow',sans-serif;letter-spacing:.06em;color:var(--mut);white-space:nowrap}
+#jt{flex:1;height:6px;background:#2B3848;border-radius:3px;overflow:hidden}
+#jf{height:100%;width:50%;transition:width .8s,background .5s}
+.ti .best{font-size:13px;color:var(--gold);letter-spacing:.04em}.ti .best:empty{display:none}.ti>:nth-child(7){animation-delay:.8s}
+#pz{position:absolute;inset:0;z-index:28;display:none;align-items:center;justify-content:center;background:#05070Bdd;padding:20px}
+#pz .pp{width:100%;max-width:300px;display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:8px;padding:16px}
+#pz h2{margin:0;font:700 24px 'sans-serif-condensed','Roboto Condensed','Arial Narrow',sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--gold)}
+.rr{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px;animation:rise .45s both}
+.rr b{font:700 17px 'sans-serif-condensed','Roboto Condensed','Arial Narrow',sans-serif}
+.rm *,.rm *::before,.rm *::after{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}
+.rm #fl::after,.rm #tr.up,.rm #tr.dn,.rm #ex span.pop,.rm #dlg>.big{animation:none!important}
+.rm #ban.show{animation:banrm 2s both!important}
+@keyframes banrm{0%{opacity:0}12%{opacity:1}85%{opacity:1}100%{opacity:0}}
+#sc{overflow-x:auto;scrollbar-width:none}#sc .sg{flex:1 0 auto;padding:8px 14px}
+#rk{cursor:pointer;text-decoration:underline dotted}
+#ttl.lv .hv{display:none!important}#ttl:not(.lv) .lw{display:none!important}
+#ttl.hm .cm{display:none!important}#ttl:not(.hm) .hmv{display:none!important}
+#home{display:flex;flex-direction:column;gap:8px;width:100%}
+.hc{display:flex;align-items:center;gap:10px;text-align:left;background:var(--panel);border:1.5px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;padding:10px 12px;color:var(--ink);font:inherit;cursor:pointer;min-height:56px}
+.hc b{display:block;font:700 18px 'sans-serif-condensed','Roboto Condensed','Arial Narrow',sans-serif;letter-spacing:.05em;text-transform:uppercase}
+.hc small{color:var(--mut);font-size:13px}.hc .st{margin-left:auto;color:var(--gold);letter-spacing:2px;white-space:nowrap;font-weight:600}
+/* storybook theme */
+:root{--bg:#3A2418;--panel:#F6EAD0;--ink:#3A2418;--mut:#7A5C44;--gold:#B8741A;--good:#2E7D4F;--bad:#B5483A;--line:#4A2F1B}
+#obj,#gw,#jw{background:#F6EAD0F2;border:1.5px solid var(--line);box-shadow:0 2px 0 #4A2F1B55}
+#jw b{color:var(--mut)}
+#tr,#jt{background:#D9C3A0}#tr::before,#tr::after{background:#4A2F1B88}
+#ex span{background:#F6EAD0D8;color:#8A6D52;border:1.5px solid var(--line)}
+#ex span.on{color:#7A3F10;border-color:var(--gold);background:#F4D9A0}
+#ex span.us{color:#4F7A3E;border-color:#6E8F5B;text-decoration:line-through}
+#mute,#pause{background:#F6EAD0;border:1.5px solid var(--line);color:var(--ink)}
+#dlg{background:#F6EAD0;border:1.5px solid var(--line);border-top:4px solid var(--gold);box-shadow:0 6px 0 #4A2F1B33,0 10px 24px #2E1A1066}
+#dlg h2,#pz h2{color:#A8431F}
+#pz{background:#2E1A10dd}
+.ch,.sg{background:#EFDDB8;border:1.5px solid #B99A6B;color:var(--ink)}
+.sg{color:var(--mut)}.sg.on{border-color:var(--gold);color:#7A3F10;background:#F4D9A0}
+.ch.go{background:#E8A93A;color:#3A2418;border-color:var(--line)}
+#ttl{background:radial-gradient(ellipse at 50% 25%,#7A4A2E,#2E1A10);color:#F6EAD0;--mut:#E3C9A0}
+#ttl .k{color:#E3C9A0}#ttl h1{color:#F6EAD0}#ttl h1 span,#ttl .best{color:#F4C25A}
+#ttl .rule{background:linear-gradient(90deg,transparent,#F4C25A,transparent)}
+#ttl .case,#ttl .how,#ttl .sg,#ttl .ch{--mut:#7A5C44;color:var(--ink)}#ttl .sg{color:var(--mut)}#ttl .sg.on{color:#7A3F10}
+#ttl #start{box-shadow:0 -10px 14px #2E1A10}
+#fade{background:#2E1A10}
+#ban{color:#F4C25A;text-shadow:0 2px 0 #4A2F1B,0 2px 14px #2E1A10}#ban small{color:#F6EAD0}
+/* slim HUD */
+#hud{top:6px;gap:3px}
+#obj{padding:2px 8px;font-size:12px}
+#mute,#pause{padding:2px 5px;font-size:12px}
+#gw{padding:2px 8px}#gw b{font-size:13px;line-height:1}#cn{font-size:14px;line-height:1}
+#tr{height:9px}#pips i{width:9px;height:9px}
+#jw{padding:1px 8px}#jw b{font-size:12px;line-height:1.2}#jt{height:5px}
+#ex{gap:4px}#ex span{font-size:12px;padding:2px}
+/* slimmer HUD */
+#hud{gap:2px}
+#obj{padding:1px 6px;font-size:12px}
+#mute,#pause{padding:1px 4px;font-size:12px}
+#gw{padding:1px 8px}#gw b{font-size:12px}#cn{font-size:13px}
+#tr{height:8px}#pips i{width:8px;height:8px}
+#jw{padding:0 8px;gap:6px}#jw b{font-size:12px;line-height:1.1}#jt{height:4px}
+#ex span{font-size:12px;padding:1px 2px}
+/* keep dialog content from squashing */
+#dlg>*,#pz .pp>*{flex-shrink:0}
+/* compact dialog */
+#dlg{max-height:52%;padding:8px 12px 10px;gap:6px;font-size:14px;line-height:1.3}
+#dlg h2{font-size:18px}
+.ch{padding:6px 10px;min-height:34px;font-size:13.5px;line-height:1.28}
+#dlg .sm2{font-size:12.5px}
+.ti h1,#ttl h1{font-size:min(56px,11vw);max-width:100%}
+@media(max-width:340px){#ex{gap:3px}#ex span{letter-spacing:-.2px;padding-left:1px;padding-right:1px}}
+.hc{flex-wrap:wrap}.hc>span:not(.st),.hc>div:not(.st){flex:1 1 150px;min-width:0}.hc .st{white-space:normal;letter-spacing:1px}
+#ttl .hc small{color:#4A2F1B}
+</style><link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3A2418">
+<link rel="icon" href="icon-192.png">
+</head><body>
+<div id="stage"><canvas id="c" width="360" height="604"></canvas>
+<div id="dim"></div><div id="hud"><div id="obj"><span id="objt"></span><i id="tmb"></i><button id="mute" aria-label="Sound on or off">&#128266;</button><button id="pause" aria-label="Pause">&#9208;&#xFE0E;</button></div><div id="gw"><b>Judge’s confidence</b><div id="tr"><div id="fl"></div></div><b id="cn">30</b><div id="pips"></div></div><div id="jw"><b>Jury mood</b><div id="jt"><div id="jf"></div></div></div><div id="ex"></div></div>
+<div id="ban"></div>
+<div id="ttl"><div class="ti">
+<button class="ch cm" id="bk" style="align-self:flex-start;min-height:36px;padding:6px 12px">‹ All cases</button><div class="k">A courtroom drama</div>
+<h1 id="th"></h1>
+<div class="rule"></div>
+<div class="case cm"><dl id="tdl"></dl></div>
+<div class="best hmv" id="rk"></div><button class="ch hmv lw" id="hb" style="align-self:flex-start;min-height:36px;padding:6px 12px">‹ Home</button><button class="ch go hmv hv" id="pn"></button><button class="ch hmv hv" id="ac">All cases</button><div class="hmv lw" id="home"></div><button class="ch hmv hv" id="hbtn">How to play</button><div class="how hmv hv" id="lad" style="display:none"></div><div class="seg cm" id="sd"></div><div class="sdn cm" id="sdn"></div>
+<div class="how hmv hv" id="how" style="display:none"><b>How to play</b><ol><li>Tap or use the arrow keys to walk up to people in court and collect four exhibits.</li><li>Walk to the podium and the witness stand to argue each round. Pick your point, then attach an exhibit.</li><li>Each exhibit works once in the three rounds. The prosecution will object, and you can bring any exhibit back to answer.</li><li>Back-to-back strong answers earn a streak bonus. On a keyboard, press 1 to 6 to choose and Enter to continue.</li></ol></div>
+<div class="best cm" id="best"></div>
+<button class="ch go cm" id="start">Take your place</button>
+</div></div>
+<div id="dlg" role="dialog"></div>
+<div id="pz"><div class="pp"><h2>Paused</h2><button class="ch go" id="pzr">Resume</button><button class="ch" id="pzm">Reduce motion: off</button><button class="ch" id="pzx">Restart case</button><button class="ch" id="pzq">Quit to title</button></div></div>
+<div id="fade"></div></div>
+<script>
+var cv=$('c'),cx=cv.getContext('2d'),W=360,H=520,CH=604,OY=84,NR=4,Q=Math.min(3,Math.max(2,Math.ceil(window.devicePixelRatio||1)));cv.width=W*Q;cv.height=CH*Q;function fit(){var st=$('stage'),w=st.clientWidth,h=st.clientHeight;if(!w||!h)return;var nc=Math.min(864,Math.max(604,Math.ceil(W*h/w)));if(nc!==CH||cv.height!==nc*Q){CH=nc;H=CH-OY;cv.width=W*Q;cv.height=CH*Q}}fit();addEventListener('resize',fit);addEventListener('orientationchange',fit);
+var EX1={A:['CCTV Maintenance Log','Cameras were offline 2 PM to 5 PM on 3 March.'],B:['Key Register','Four staff signed out the safe keys that week.'],C:['Police Complaint','Filed nine days after the alleged theft.'],D:['Service Certificate','Ten years of service, no earlier complaint.']};
+var TIP1={A:'It shows no camera could back the accountant, so it is best against his testimony.',B:'It shows four people held the safe keys, so it is best when arguing that access proves nothing.',C:'It shows the complaint came nine days late, so it is best against the prosecution’s timeline.',D:'It shows ten clean years, so it is best against attacks on Ravi’s character.'};
+var RNM=['Opening statement','Cross-examination','Closing argument','Objection round'];
+var NPC1=[{id:'clerk',n:'Court Clerk',x:58,y:90,c:'#6B4E8A',ex:'B',l:'The key register for that week. Four people signed out the safe keys. Take it.'},
+{id:'tech',n:'Technician',x:318,y:184,c:'#3E8A7A',ex:'A',l:'Cameras were down for three hours that afternoon. Here is the maintenance log.'},
+{id:'pros',n:'Public Prosecutor',x:85,y:250,c:'#8A3E3E',ex:'C',l:'Fine, you are entitled to a copy of the complaint. Note the date it was filed.',pace:1},
+{id:'wife',n:'Mrs. Menon',x:182,y:424,c:'#C9894A',ex:'D',l:'Please, take his service certificate. Ten years, and never one complaint.'}];
+var R1=[{ph:'Opening statement',j:'Counsel, what is the heart of your defence?',spot:'pod',o:[
+['The prosecution must prove guilt beyond reasonable doubt, and so far it has shown only that Ravi had access.',3,'B','Access alone does not prove taking. The shared keys strengthen this.'],
+['Ravi has served ten years without a single complaint.',1,'D','Good character helps a little, but it does not answer the charge.'],
+['Ravi is willing to deposit the sum, without admitting anything, to show his good faith.',-2,'','Even with “without admitting anything”, offering money suggests there is something to answer for.'],
+['Mr. Kapoor had control of the records and every opportunity to build this accusation.',0,'','Opportunity is not proof. Alleging fabrication without evidence costs you credibility.'],
+['The prosecution has offered no proof of who opened the safe or how the money left it.',2,'B','Fair point. With shared keys, the act itself is unproven.'],
+['An outsider could equally have opened the safe, and that possibility alone clears Ravi.',-1,'','A bare possibility with no evidence behind it clears no one.']],hint:'Think about what the prosecution must prove, and which exhibit shows that others had access too.'},
+{ph:'Cross-examination',j:'The accountant says he saw Ravi near the safe that afternoon. Proceed.',spot:'wit',o:[
+['Ask how far he stood, how well he could see, and whether he saw the safe being opened.',3,'A','With no camera footage, his word stands alone.'],
+['Ask why the owner waited nine days before complaining.',2,'C','Delay can weaken a story, but this witness is the accountant.'],
+['Object that his account is hearsay, since no document or recording supports it.',-1,'','Hearsay means repeating what others said. He describes what he saw, even if nothing supports it.'],
+['Put to him that any gap in his memory shows he is giving false evidence on oath.',-2,'','A gap in memory is not perjury. That needs a deliberate lie.'],
+['Ask him to give the exact time he saw Ravi near the safe.',2,'A','Pinning down the time tests it against the camera outage.'],
+['Suggest to the witness that past friction with Ravi has coloured what he says he saw.',-1,'','Nothing shows any past friction. Without a basis this looks like fishing.']],hint:'Test what the witness actually saw. Which exhibit shows why nothing else can confirm his story?'},
+{ph:'Closing argument',j:'Final submissions, counsel.',spot:'pod',o:[
+['The chain has gaps: shared keys, no footage and a late complaint. Doubt must go to the accused.',3,'ABC','A good closing gathers the gaps and applies the benefit of doubt.'],
+['With a clean past and a family depending on him, Ravi deserves the benefit of the doubt.',0,'','Benefit of doubt comes from gaps in the evidence, not from family or hardship.'],
+['Unless the prosecution rules out every other person on earth, it cannot succeed.',-1,'','The standard is reasonable doubt, not ruling out every imaginable possibility.'],
+['The complaint was not in the proper format, so the case must fail.',1,'C','A technical point alone rarely wins a case.'],
+['No footage and four key holders mean no one can say who opened the safe.',2,'AB','Strong, but it leaves out the late complaint.'],
+['Ravi has denied this from the start, and a consistent denial should be enough to acquit him.',-1,'','A denial, however consistent, does not by itself show a gap in the prosecution’s case.']],hint:'A closing argument works best when it gathers every gap in the prosecution’s chain, not one point or an appeal for mercy.'}];
+var OB1={
+B:{q:'“Objection, Your Honour! The defence says others could reach the safe, but offers nothing to show it.”',j:'The objection is raised. Counsel, respond.',hint:'Which exhibit shows who could reach the safe?',o:[
+['The key register shows four staff signed out the safe keys that week.',3,'B','Exactly. The register is the proof, and it speaks for itself.'],
+['Access was shared, so the prosecution cannot single out Ravi.',2,'B','Good point, and it is stronger with the register in hand.'],
+['The objection itself shows the prosecution has no answer on the merits.',-2,'','Raising an objection proves nothing about the merits. Answer its substance.'],
+['I will not press the point now and will rely on my closing instead.',0,'','Putting it off gives up ground you could have defended now.'],
+['My client has consistently told me he did not do it, and the Court may rely on that.',-1,'','What your client told you is not evidence before the Court.'],
+['The burden is on the prosecution, so the defence need not answer this at all.',-1,'','The burden is theirs, but an objection to your point still needs an answer.']]},
+A:{q:'“Objection, Your Honour! The accountant is an honest witness, and the defence has no basis to doubt him.”',j:'The objection is raised. Counsel, respond.',hint:'Which exhibit shows why nothing can confirm the accountant’s story?',o:[
+['The cameras were offline from 2 PM to 5 PM, so nothing confirms his account.',3,'A','The maintenance log shows nothing can back him up.'],
+['Honest witnesses can still be mistaken, and there is no footage to check him.',2,'A','Fair. The log shows why no footage exists.'],
+['His account is uncorroborated, so it must be false.',-2,'','Uncorroborated does not mean false. It means it needs careful testing.'],
+['An uncorroborated account has no value and should be struck from the record.',-1,'','Uncorroborated testimony is still evidence. The Court weighs it, not strikes it.'],
+['I do not doubt his honesty, so I leave his account as it stands.',0,'','Honesty and accuracy differ. You gave up the chance to question his accuracy.'],
+['He works for Mr. Kapoor, so his account cannot be independent.',-1,'','Employment alone does not show bias, and you offered nothing more.']]},
+C:{q:'“Objection, Your Honour! The complaint was filed in good faith and without delay.”',j:'The objection is raised. Counsel, respond.',hint:'Which exhibit shows when the complaint was actually filed?',o:[
+['It was filed nine days after the alleged theft. That is not without delay.',3,'C','The complaint shows the date. Nine days is a real gap.'],
+['A late complaint raises fair questions about the prosecution’s account.',2,'C','Good, and the filing date helps you.'],
+['Any delay in filing makes a complaint invalid in law.',-1,'','Delay affects the weight of a story. It does not by itself void a complaint.'],
+['Only someone with a motive against Ravi would file in such a manner.',-2,'','This alleges motive with no proof and ignores the filing date.'],
+['Good faith is a matter for the Court, and I leave it there.',0,'','The point at issue was delay, and you left it unanswered.'],
+['The prosecution should bear costs for relying on such a complaint.',-1,'','Nothing justifies costs, and this does not answer the objection.']]},
+D:{q:'“Objection, Your Honour! The accused is plainly the kind of man who steals. The Court should presume as much.”',j:'The objection is raised. Counsel, respond.',hint:'Which exhibit answers an attack on Ravi’s character?',o:[
+['Ravi has served ten years without a single complaint. Nothing supports that insinuation.',3,'D','The service certificate answers the insinuation directly.'],
+['Character cannot be presumed. It must be shown, and his record is clean.',2,'D','Good. The certificate backs you up.'],
+['Everyone who knows Ravi would say he is not that kind of man.',-1,'','No one has given such evidence. Your assurance is not proof.'],
+['The prosecution attacks character only because it has no evidence at all.',-2,'','Attacking their motive does not answer the presumption they asked for.'],
+['Character is irrelevant either way, so the Court need not hear me on it.',0,'','Ducking leaves the insinuation standing when you could have answered it.'],
+['Whatever his character, Ravi is ready to make good the loss.',-2,'','Offering to repay sounds like an admission of guilt.']]}};
+
+var EX,TIP,NPC,R,OB;
+var WR=[['The objection itself shows the prosecution has no answer on the merits.',-2,'','Raising an objection proves nothing about the merits. Answer its substance.'],
+['I will not press the point now and will rely on my closing instead.',0,'','Putting it off gives up ground you could have defended now.'],
+['My client has consistently told me he did not do it, and the Court may rely on that.',-1,'','What your client told you is not evidence before the Court.'],
+['The burden is on the prosecution, so the defence need not answer this at all.',-1,'','The burden is theirs, but an objection to your point still needs an answer.']];
+function mkOB(q,hint,g1,g2){return{q:q,j:'The objection is raised. Counsel, respond.',hint:hint,o:[g1,g2].concat(WR)}}
+/* CASE PACK API. Add a case with addCase({id,who,tab,title:[a,'v.',b],sn:{A..D short names},brief:[[label,text]],EX:{A..D:[name,fact]},TIP:{A..D},NPC:[4 x {id:'clerk|tech|pros|wife',n,ex,l}],R:[3 rounds {ph,j,spot:'pod|wit',o:[[text,score,'exhibits','feedback'] x6],hint}],OB:{A..D:mkOB(q,hint,best,good)},lie:{j,o:[options]}}).
+ Positions and colours of NPCs are filled in automatically. Optional rank:N (1 to 5, an index into RANKS) locks the case until the player reaches that rank. Cases also unlock in order: each one needs the case before it cleared (won at least once). Invalid cases are skipped with a console error. Rank points are saved per case id, so never rename a released id. */
+var CASES=[];
+var DEFNPC={clerk:{x:58,y:90,c:'#6B4E8A'},tech:{x:318,y:184,c:'#3E8A7A'},pros:{x:85,y:250,c:'#8A3E3E',pace:1},wife:{x:182,y:424,c:'#C9894A'}};
+function addCase(c){var e=[],K=['A','B','C','D'];function ck(v,m){if(!v)e.push(m)}
+ ck(c.id&&/^[a-z0-9]+$/.test(c.id)&&!CASES.some(function(x){return x.id===c.id}),'id missing, invalid or duplicate');
+ ck(c.who&&c.tab&&c.title&&c.title.length===3&&c.brief&&c.lie&&c.lie.o&&c.lie.o.length,'who, tab, title, brief or lie missing');
+ K.forEach(function(k){ck(c.EX&&c.EX[k]&&c.TIP&&c.TIP[k]&&c.sn&&c.sn[k]&&c.OB&&c.OB[k]&&c.OB[k].o&&c.OB[k].o.length>=2,'exhibit '+k+' needs EX, TIP, sn and OB')});
+ ck(c.NPC&&c.NPC.length===4&&['clerk','tech','pros','wife'].every(function(id){return c.NPC.some(function(n){return n.id===id&&n.n&&n.l&&K.indexOf(n.ex)>=0})}),'NPC needs clerk, tech, pros, wife, each with n, l, ex');
+ ck(c.R&&c.R.length===3&&c.R.every(function(r){return r.o&&r.o.length>=4&&r.o.some(function(o){return o[1]>=2})&&r.o.some(function(o){return o[1]<0})&&r.o.every(function(o){return /^[ABCD]*$/.test(o[2])})}),'R needs 3 rounds with 4+ options, one scoring 2+ and one below 0');
+ if(e.length){console.error('addCase skipped '+(c.id||'?')+': '+e.join('; '));return}
+ c.NPC=c.NPC.map(function(n){return Object.assign({},DEFNPC[n.id],n)});CASES.push(c)}
+[
+{id:'menon',who:'Ravi',tab:'Case 1: Menon',title:['State','v.','Menon'],sn:{A:'CCTV log',B:'Keys',C:'Complaint',D:'Service'},
+ brief:[['Charge','Theft of cash from the office safe, 3 March'],['Accused','Ravi Menon, ten years in service'],['Complainant','Mr. Kapoor, the owner'],['Witness','The accountant, who says he saw Ravi near the safe'],['Your role','Defence counsel']],
+ EX:EX1,TIP:TIP1,NPC:NPC1,R:R1,OB:OB1,
+ lie:{j:'The accountant says he saw Ravi near the safe at about 4 PM. His earlier police statement said noon. Proceed.',o:[['Put to him that his police statement said noon, but he now says 4 PM, just as the cameras were down.',3,'A','A shifting story is a warning sign, and the maintenance log shows no footage can settle it.']]}},
+{id:'sen',who:'Nikhil',ground:{A:'Whereabouts of the accused',B:'Identification',C:'Ownership of the vehicle',D:'Character evidence'},tab:'Case 2: Sen',title:['State','v.','Sen'],sn:{A:'Hospital',B:'Statement',C:'Message',D:'Licence'},
+ brief:[['Charge','Hit-and-run injuring a cyclist, Station Road, 8 PM, 12 July'],['Accused','Nikhil Sen, pharmacy assistant'],['Complainant','Mr. Das, the injured cyclist'],['Witness','A tea-stall owner, who saw Nikhil’s red scooter hit the cyclist'],['Your role','Defence counsel']],
+ EX:{A:['Hospital Visitor Register','Nikhil signed in at City Hospital, 6 km away, at 7:30 PM and out at 9:15 PM.'],B:['First Police Statement','The tea-stall owner said the rider wore a full helmet.'],C:['Phone Message','At 7:40 PM, cousin Vikram wrote to Nikhil: “Taking your scooter.”'],D:['Driving Record','Six years licensed with no offence.']},
+ TIP:{A:'It places Nikhil away from the road, so it is best against any claim that he was the rider.',B:'It shows the face was hidden, so it is best for testing what the witness really saw.',C:'It shows someone else took the scooter, so it is best when the prosecution says the scooter proves the rider.',D:'It shows a clean record, so it is best against attacks on Nikhil’s character.'},
+ NPC:[{id:'clerk',n:'Court Clerk',ex:'B',l:'The stall owner’s first statement to the police. Read what he says about the helmet.'},{id:'tech',n:'Hospital Receptionist',ex:'A',l:'Nikhil signed our visitor register that evening. Here is the page.'},{id:'pros',n:'Public Prosecutor',ex:'C',l:'Fine, you are entitled to the phone record. Look at the 7:40 message.',pace:1},{id:'wife',n:'Mrs. Sen',ex:'D',l:'Please, take his driving record. Six years without one offence.'}],
+ R:[{ph:'Opening statement',j:'Counsel, what is the heart of your defence?',spot:'pod',o:[
+ ['It may well have been Nikhil’s scooter. The prosecution must still prove that Nikhil was riding it.',3,'C','Right. You accept what is likely true and attack the gap that matters.'],
+ ['Nikhil was at City Hospital, 6 km away, when the cyclist was hit.',2,'A','A strong point. The register supports it.'],
+ ['Nikhil has held a licence for six years without an offence.',1,'D','A clean record helps a little, but it does not say who was riding.'],
+ ['No red scooter was there, and the stall owner has imagined the whole thing.',-2,'','The witness may be right about the scooter. Denying everything costs you credibility.'],
+ ['Many red scooters use that road, so this one cannot have been Nikhil’s.',-1,'','Other scooters existing does not show this was not his.'],
+ ['Nikhil is willing to pay for treatment, without admitting anything, to show good faith.',-2,'','Offering money suggests there is something to answer for.']],hint:'The witness may be telling the truth about the scooter. What has the prosecution still to prove?'},
+ {ph:'Cross-examination',j:'The tea-stall owner says he saw Nikhil’s red scooter hit the cyclist. Proceed.',spot:'wit',o:[
+ ['You saw the scooter clearly. But with a full helmet on the rider, you did not see a face, did you?',3,'B','Excellent. You keep the true part and remove the assumption.'],
+ ['How did you decide that the rider was Nikhil, and not someone else on his scooter?',2,'BC','Good. This separates the scooter from the rider.'],
+ ['Ask whether he is sure there was any red scooter at all.',-1,'','He saw it well. Attacking the true part only strengthens him.'],
+ ['Put to him that an honest man would not claim to know a rider he saw for seconds, so he is lying.',-2,'','Being mistaken is not lying. Nothing shows he is dishonest.'],
+ ['Ask him how far his stall is from the place of the accident.',1,'','Reasonable, but distance is not the main weakness.'],
+ ['Object that his account is hearsay, since no camera supports it.',-1,'','He describes what he saw himself, so it is not hearsay.']],hint:'Accept what he saw. Which exhibit shows what he could not see?'},
+ {ph:'Closing argument',j:'Final submissions, counsel.',spot:'pod',o:[
+ ['The scooter was seen, the rider was not. Nikhil was at the hospital and Vikram said he was taking it.',3,'ABC','A complete closing: what is accepted, what is unproven, and why.'],
+ ['The rider wore a helmet, so nobody can say that it was Nikhil.',2,'B','Good, but it leaves out where Nikhil was and who took the scooter.'],
+ ['Vikram took the scooter, so the Court should convict Vikram instead.',-1,'','This Court is not trying Vikram, and a message does not prove he caused the crash.'],
+ ['The witness was wrong about the rider, so none of his evidence can be believed.',-1,'','A witness can be right in one part and wrong in another.'],
+ ['The scooter belongs to Nikhil, but a young man with a clean record deserves a chance.',0,'D','Sympathy is not a gap in the evidence.'],
+ ['The first statement was not typed, so the case must fail.',-1,'','A formality like this does not decide the case.']],hint:'Say what you accept, then gather every gap about who was riding.'}],
+ OB:{A:mkOB('“Objection, Your Honour! The defence cannot say where the accused was at 8 PM.”','Which exhibit shows where Nikhil was?',['The visitor register has Nikhil at City Hospital from 7:30 to 9:15 PM.',3,'A','Exactly. The register answers the question.'],['He was visiting the hospital, well away from Station Road.',2,'A','Good, and the register supports it.']),
+ B:mkOB('“Objection, Your Honour! The witness clearly identified the accused as the rider.”','Which exhibit shows what the witness first said he saw?',['His first statement says the rider wore a full helmet.',3,'B','Exactly. His own words limit what he saw.'],['He identified the scooter, which is not the same as identifying the rider.',2,'B','Good distinction, stronger with the statement.']),
+ C:mkOB('“Objection, Your Honour! It is the accused’s scooter, so only he could have been riding it.”','Which exhibit shows who took the scooter?',['At 7:40 PM Vikram wrote that he was taking the scooter.',3,'C','Exactly. Ownership does not prove who rode.'],['Owning a vehicle does not prove one was driving it.',2,'C','Good point, and the message backs it.']),
+ D:mkOB('“Objection, Your Honour! Young riders like the accused are always reckless. The Court should presume it.”','Which exhibit answers an attack on Nikhil’s driving?',['Nikhil has six years licensed without an offence. Nothing supports that.',3,'D','The record answers the insinuation directly.'],['Recklessness cannot be presumed from age. It must be proved.',2,'D','Good. The record backs you up.'])},
+ lie:{j:'The tea-stall owner says Nikhil’s red scooter hit the cyclist at 8 PM, and that he saw Nikhil’s face. His first statement mentioned a full helmet. Proceed.',o:[['You told the police the rider wore a full helmet. You saw the scooter, but not the face. Is that right?',3,'B','His own statement removes the face while you accept the scooter.'],['Ask him to explain how he saw a face through a full helmet.',2,'B','Good. Make him face the difference.']]}},
+{id:'nair',who:'Rohit',tab:'Case 3: Nair',title:['State','v.','Nair'],sn:{A:'Discharge',B:'Register',C:'Expert',D:'Letter'},
+ ground:{A:'The two records conflict',B:'Burden of proof',C:'Expert opinion',D:'Intention of the donor'},
+ brief:[['Charge','Forging his late aunt’s signature on a gift deed for her house, dated 5 May'],['Accused','Rohit Nair, her nephew'],['Complainant','Suresh, her son'],['Puzzle','The hospital admitted her, yet the deed says she signed on 5 May'],['Witness','A handwriting expert, who says the signature differs'],['Your role','Defence counsel']],
+ EX:{A:['Hospital Discharge Slip','Admitted 2 May. Discharged at 10 AM on 5 May.'],B:['Registrar’s Register','She appeared, signed and gave a thumbprint at 3 PM on 5 May, before two witnesses.'],C:['Handwriting Report','The expert compared the deed only with signatures ten years old.'],D:['Aunt’s Letter','On 2 April she wrote that she meant to give Rohit the house.']},
+ TIP:{A:'It shows she left hospital at 10 AM, so it is best against the claim that she could not have signed.',B:'It shows she signed at 3 PM before witnesses, so it is best for proving who signed.',C:'It shows only old samples were used, so it is best for testing the expert.',D:'It shows she intended the gift, so it is best against any claim that she never wanted it.'},
+ NPC:[{id:'clerk',n:'Registry Clerk',ex:'B',l:'The register for 5 May. Look at the 3 PM entry.'},{id:'tech',n:'Hospital Records Officer',ex:'A',l:'She was admitted, yes. But read the time she was discharged.'},{id:'pros',n:'Public Prosecutor',ex:'C',l:'Here is the expert’s report. Our case rests on it.',pace:1},{id:'wife',n:'Rohit’s Mother',ex:'D',l:'My sister wrote this to us in April. Please read it.'}],
+ R:[{ph:'Opening statement',j:'Counsel, how do you explain a signature on a day she was in hospital?',spot:'pod',o:[
+ ['Both records can be true: she left hospital at 10 AM and signed at the registry at 3 PM.',3,'AB','Right. The two documents never actually conflict.'],
+ ['She appeared before the registrar and two witnesses, so the signing is on record.',2,'B','A good point, though it does not yet explain the hospital.'],
+ ['She had written that she wanted Rohit to have the house.',1,'D','Intention helps, but it does not show who signed.'],
+ ['The hospital record must be false, because the register shows she signed that day.',-2,'','The hospital record is genuine. You attacked a document you could have used.'],
+ ['She was admitted on 2 May, but patients often leave for a few hours.',-1,'','Guesswork. Nothing shows that, and there is a better answer on record.'],
+ ['A family disagreement is a civil matter, so this Court need not examine the signature.',-1,'','Forgery is a criminal charge and the Court must examine it.']],hint:'Do the two records really conflict? Compare the times.'},
+ {ph:'Cross-examination',j:'The expert says the signature on the deed differs from hers. Proceed.',spot:'wit',o:[
+ ['You compared it only with signatures ten years old. Can age and illness change handwriting?',3,'C','Excellent. You accept the difference and question what it means.'],
+ ['Did you examine any signature she made in the year before the deed?',2,'C','Good. This exposes the gap in the samples.'],
+ ['Put to him that the two signatures are in fact identical.',-2,'','They do differ. Denying what is visible costs you credibility.'],
+ ['Ask whether handwriting opinion is worthless, since it is only an opinion.',-1,'','Expert opinion is evidence. Its weight depends on its basis.'],
+ ['Ask whether he was in the room when the deed was signed.',1,'B','He was not, but he never claimed to be.'],
+ ['Suggest that whoever paid for the report decided its result.',-2,'','A serious allegation with nothing behind it.']],hint:'The difference may be real. What did the expert compare it with?'},
+ {ph:'Closing argument',j:'Final submissions, counsel.',spot:'pod',o:[
+ ['The times agree, witnesses saw her sign, and the difference rests on old samples. Forgery is not proved.',3,'ABC','A complete closing that explains both the puzzle and the expert.'],
+ ['She left hospital at 10 AM and signed at 3 PM before witnesses.',2,'AB','Good, but it leaves the expert unanswered.'],
+ ['The expert used old samples, so the signature must be hers.',-1,'','A weak comparison does not prove the opposite.'],
+ ['She wished Rohit to have the house, so how it was signed hardly matters.',-2,'','A wish does not excuse a forged signature.'],
+ ['Her April letter shows her wish, and Rohit has been a caring nephew.',0,'D','Sympathy and intention do not answer the expert.'],
+ ['Suresh complained only to get the house, so his complaint should be ignored.',-1,'','Having an interest does not by itself make a complaint false.']],hint:'Gather the times, the witnesses and the weakness in the expert’s samples.'}],
+ OB:{A:mkOB('“Objection, Your Honour! She was in hospital, so she could not have signed anything on 5 May.”','Which exhibit shows when she left hospital?',['The discharge slip shows she left at 10 AM that day.',3,'A','Exactly. She was free well before the signing.'],['Being admitted earlier does not mean she was there all day.',2,'A','Good, and the slip proves it.']),
+ B:mkOB('“Objection, Your Honour! The defence has nothing to show that she signed in person.”','Which exhibit records her appearance?',['The register records her signature and thumbprint before two witnesses.',3,'B','Exactly. Her appearance is on record.'],['An official entry records that she came in person.',2,'B','Good, stronger with the register in hand.']),
+ C:mkOB('“Objection, Your Honour! The expert’s opinion is conclusive and cannot be questioned.”','Which exhibit shows what the expert compared?',['His own report shows he used only ten-year-old samples.',3,'C','Exactly. The basis of an opinion can be tested.'],['An opinion is only as strong as the samples behind it.',2,'C','Good point, and the report backs it.']),
+ D:mkOB('“Objection, Your Honour! She would never have given her house to a nephew over her own son.”','Which exhibit shows what she intended?',['Her letter of 2 April says she meant to give Rohit the house.',3,'D','Her own words answer the claim.'],['What she would do is guesswork when she wrote down her wish.',2,'D','Good. The letter backs you up.'])},
+ lie:{j:'The expert now says he compared the deed with her recent signatures. His report lists only ones ten years old. Proceed.',o:[['Your report lists only ten-year-old samples. Where are the recent ones you now describe?',3,'C','His own report contradicts him.'],['Ask him to point to any recent sample named in his report.',2,'C','Good. He cannot.']]}},
+{id:'thomas',who:'Joel',tab:'Case 4: Thomas',title:['State','v.','Thomas'],sn:{A:'Video',B:'Medical',C:'Call log',D:'Record'},
+ ground:{A:'What the accused did',B:'Danger to another person',C:'Conduct after the incident',D:'Character evidence'},
+ brief:[['Charge','Assault: pushing Mr. Roy down at a wedding reception, 20 January'],['Accused','Joel Thomas, a guest'],['Complainant','Mr. Roy, who broke his wrist'],['Witness','A caterer, who saw Joel push Mr. Roy'],['Your role','Defence counsel']],
+ EX:{A:['Wedding Video','It shows Mr. Roy raising a chair over an elderly guest, then Joel pushing him once and stepping back.'],B:['Doctor’s Note','The elderly guest, Mr. George, is 74 and cannot walk without a stick.'],C:['Phone Call Log','Joel called for an ambulance two minutes after the push.'],D:['School Reference','Six years as a teacher with no complaint of violence.']},
+ TIP:{A:'It shows both the push and the raised chair, so it is best for proving why Joel acted.',B:'It shows Mr. George could not get away, so it is best for showing the push was needed.',C:'It shows Joel got help at once, so it is best against any claim that he meant to injure.',D:'It shows a peaceful record, so it is best against attacks on Joel’s character.'},
+ NPC:[{id:'clerk',n:'Court Clerk',ex:'C',l:'The call log. An ambulance was called from Joel’s phone.'},{id:'tech',n:'Videographer',ex:'A',l:'I was filming the whole time. Watch what happens before the push.'},{id:'pros',n:'Public Prosecutor',ex:'B',l:'Here is the medical note on the other guest. It was in our file.',pace:1},{id:'wife',n:'Joel’s Mother',ex:'D',l:'Please, take this from his school. He has never hurt anyone.'}],
+ R:[{ph:'Opening statement',j:'Counsel, what is the heart of your defence?',spot:'pod',o:[
+ ['Joel did push Mr. Roy. He did it to stop a chair from striking an elderly man.',3,'A','Right. You admit what happened and give the lawful reason.'],
+ ['Joel acted to protect a 74-year-old who could not move out of the way.',2,'AB','A strong reason, though say plainly that he pushed.'],
+ ['Joel is a teacher with no history of violence.',1,'D','Character helps a little, but it does not explain the push.'],
+ ['Joel never touched Mr. Roy, who simply lost his balance.',-2,'','The push was seen. Denying it destroys your credibility.'],
+ ['Mr. Roy had been rude all evening, so he had it coming.',-2,'','Rudeness does not justify force. Only a real danger can.'],
+ ['It was a crowded reception, where nobody can be blamed for a push.',-1,'','A crowd does not explain a deliberate push.']],hint:'The push happened. What lawful reason could there be for it?'},
+ {ph:'Cross-examination',j:'The caterer says he saw Joel push Mr. Roy to the floor. Proceed.',spot:'wit',o:[
+ ['You saw the push. What was Mr. Roy holding in the moment just before it?',3,'A','Excellent. You keep the true part and bring out what came first.'],
+ ['Who was sitting directly in front of Mr. Roy, and could that person get up quickly?',2,'B','Good. This shows who was in danger.'],
+ ['Ask whether he is sure it was Joel who pushed.',-1,'','Joel admits it. Disputing it only confuses your defence.'],
+ ['Put to him that he was busy serving, so he has invented the push.',-2,'','The push happened. Accusing him of inventing it costs you dearly.'],
+ ['Ask when he began watching the two men.',2,'A','Good. He may have missed what led to the push.'],
+ ['Ask whether Mr. Roy had been drinking.',0,'','Even if so, it does not show a danger at that moment.']],hint:'Do not fight what he saw. Ask about what happened just before.'},
+ {ph:'Closing argument',j:'Final submissions, counsel.',spot:'pod',o:[
+ ['He pushed once to stop a chair hitting a man who could not escape, then stepped back and got help.',3,'ABC','A complete closing: danger, need, limited force and what followed.'],
+ ['The video shows the raised chair, so Joel was protecting Mr. George.',2,'A','Good, but show that the force was no more than needed.'],
+ ['Anyone who starts trouble loses all protection of the law.',-2,'','The law allows only the force needed to stop the danger.'],
+ ['The injury was only a wrist, so the Court need not treat this seriously.',-1,'','Playing down the injury does not justify the push.'],
+ ['Joel is a respected teacher who called an ambulance, so please be lenient.',0,'CD','Leniency assumes guilt. You are arguing he was justified.'],
+ ['Mr. Roy has not apologised to anyone, so his complaint should fail.',-1,'','An apology has nothing to do with whether the push was justified.']],hint:'Show the danger, the need, that the force was limited, and what Joel did next.'}],
+ OB:{A:mkOB('“Objection, Your Honour! The accused attacked Mr. Roy without any reason at all.”','Which exhibit shows what happened just before the push?',['The video shows Mr. Roy raising a chair before Joel moved.',3,'A','Exactly. The reason is there to see.'],['There was a reason: a man was about to be struck.',2,'A','Good, and the video proves it.']),
+ B:mkOB('“Objection, Your Honour! The other guest could simply have moved away.”','Which exhibit shows whether he could move?',['The doctor’s note says Mr. George is 74 and needs a stick to walk.',3,'B','Exactly. He could not get clear.'],['A man who cannot walk unaided cannot dodge a chair.',2,'B','Good, stronger with the note.']),
+ C:mkOB('“Objection, Your Honour! The accused meant to injure and did not care what happened next.”','Which exhibit shows what Joel did next?',['The call log shows he called an ambulance two minutes later.',3,'C','Exactly. That answers the claim.'],['Getting help at once is not what a man bent on injury does.',2,'C','Good, and the log backs you.']),
+ D:mkOB('“Objection, Your Honour! The accused is a violent man who looks for fights.”','Which exhibit answers an attack on Joel’s character?',['His school reference shows six years with no complaint of violence.',3,'D','The reference answers the insinuation.'],['Violence cannot be assumed from one act done to protect another.',2,'D','Good. The reference backs you up.'])},
+ lie:{j:'The caterer says Joel pushed Mr. Roy for no reason. His first statement said he turned round only after hearing a shout. Proceed.',o:[['You turned only after the shout. So you did not see what Mr. Roy did before it, did you?',3,'A','His own statement shows he missed the start, which the video records.'],['Ask what he was looking at before he heard the shout.',2,'A','Good. It was not the two men.']]}}].forEach(addCase);
+var ALT={clerk:[58,90],tech:[318,184],wife:[182,424]};
+var DIFS=[{n:'Easy',lives:4,win:70,split:40,hint:2,time:0,desc:'4 warnings, hints shown up front, no timer. Win at 70.'},
+{n:'Normal',lives:3,win:80,split:50,hint:1,time:40,desc:'3 warnings, 40 seconds per answer, hints after mistakes. Win at 80.'},
+{n:'Hard',lives:2,win:85,split:55,hint:0,time:20,desc:'2 warnings, 20 seconds per answer, no hints. Win at 85.'}];
+var TM={on:false,left:0,max:0,sec:0},LT=0,CUR,DI,LIE=false,SEL={c:0,d:1},TO=['(No answer)',-1,'','You hesitated, and the Court lost patience.'];
+function setupCase(){CUR=CASES[SEL.c];DI=DIFS[SEL.d];EX=CUR.EX;TIP=CUR.TIP;OB=CUR.OB;
+ R=CUR.R.map(function(r){return Object.assign({},r)}).concat([{ph:'Objection',spot:'pod',obj:1,o:[]}]);
+ NPC=CUR.NPC.map(function(n){var a=(ALT[n.id]&&Math.random()<.5)?ALT[n.id]:[n.x,n.y];return Object.assign({},n,{x:a[0],y:a[1],pop:0})});
+ LIE=Math.random()<.5;if(LIE)R[1].j=CUR.lie.j}
+function startTimer(){if(!DI.time)return;TM.on=true;TM.left=TM.max=DI.time;TM.sec=DI.time;$('tmb').style.width='100%';hud()}
+function stopTimer(){TM.on=false;$('tmb').style.width='0'}
+var GROUND={A:'Reliability of the witness',B:'Burden of proof',C:'Relevance of timing',D:'Character evidence'};
+var SP={pod:{x:180,y:132,t:'the podium'},wit:{x:262,y:162,t:'the witness stand'}};
+var G,P,tgt,keys={},t0=0,shk=0,busy=false,FL=[],RX=null,OBJ_T=-1,PX0=85,sndOn=true,lastConf=30,shownConf=30,cnv=30,paused=false,RUN=0,FT=0,RM=false;
+function $(i){return document.getElementById(i)}
+function npcX(o){return o.pace?o.x+Math.sin(t0*.8)*28:o.x}
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var SET=lsGet('menon-set')||{};
+SEL={c:(SET.c>=0&&SET.c<CASES.length)?SET.c:0,d:(SET.d>=0&&SET.d<DIFS.length)?SET.d:1};
+
+RM=SET.rm!=null?!!SET.rm:!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+function saveSet(){lsSet('menon-set',{rm:RM,c:SEL.c,d:SEL.d})}
+function applyRM(){document.body.classList.toggle('rm',RM);if($('pzm'))$('pzm').textContent='Reduce motion: '+(RM?'on':'off')}
+function guard(fn){var r=RUN;return function(){if(r===RUN)return fn.apply(null,arguments)}}
+function vib(p){if(RM||!navigator.vibrate)return;try{navigator.vibrate(p)}catch(e){}}
+function bkey(){return 'best-'+CASES[SEL.c].id+'-'+SEL.d}
+(function(){var o=lsGet('menon-best');if(o&&!lsGet('best-menon-1'))lsSet('best-menon-1',o)})();
+var RANKS=[[0,'Law Intern'],[60,'Junior Counsel'],[180,'Trial Advocate'],[400,'Senior Advocate'],[750,'Chief Counsel'],[1200,'Justice']],MULT=[1,1.5,2];
+function runPts(st,conf,d){return Math.round((st*30+(st>0?Math.round(conf/4):0))*MULT[d])}
+function career(){var t=0;CASES.forEach(function(c){DIFS.forEach(function(_,d){t+=lsGet('pts-'+c.id+'-'+d)||0})});return t}
+function rankOf(p){var i=0;RANKS.forEach(function(r,j){if(p>=r[0])i=j});return i}
+function rankLine(){var p=career(),i=rankOf(p),n=RANKS[i+1];return 'Rank: '+RANKS[i][1]+' · '+p+' pts'+(n?' · next: '+n[1]+' at '+n[0]:' · top rank')}
+function rankUpd(st,conf){var b=career(),k='pts-'+CASES[SEL.c].id+'-'+SEL.d,p=runPts(st,conf,SEL.d),o=lsGet(k)||0;if(p<=o)return;lsSet(k,p);var i=rankOf(b),j=rankOf(b+p-o),r=RUN;setTimeout(function(){if(r!==RUN)return;banner('+'+(p-o)+' career points',j>i?'Promoted to '+RANKS[j][1]+'!':rankLine(),'#5CC38C');if(j>i)sfx('win')},2400)}
+var _rb=refreshBest;refreshBest=function(){_rb();var e=$('rk');if(e)e.textContent=rankLine()};
+function saveBest(st,conf){rankUpd(st,conf);var k=bkey(),b=lsGet(k),nb=!b||st>b.st||(st===b.st&&conf>b.conf);if(nb)lsSet(k,{st:st,conf:conf});return nb&&st>0}
+function refreshBest(){var b=lsGet(bkey()),e=$('best');if(e)e.textContent=b?'Best on '+DIFS[SEL.d].n+': '+'★★★'.slice(0,b.st)+'☆☆☆'.slice(0,3-b.st)+' · confidence '+b.conf:''}
+// sound removed: empty stubs keep the existing calls harmless
+var AC=null;
+function audioInit(){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){AC=null}}
+function tone(f,d,at,type,v,to){var t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.2,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}
+function sfx(n){if(!sndOn)return;audioInit();if(!AC)return;
+ if(n==='click')tone(600,.05,0,'triangle',.12);
+ else if(n==='gavel'||n==='stamp'){tone(190,.14,0,'square',.25,60);tone(900,.03,0,'triangle',.15)}
+ else if(n==='obj'){tone(330,.16,0,'sawtooth',.16);tone(494,.34,.16,'sawtooth',.18)}
+ else if(n==='good'||n==='chime'){tone(660,.14,0);tone(880,.22,.11)}
+ else if(n==='pop'||n==='swish')tone(n==='pop'?420:300,.09,0,'sine',.15,n==='pop'?700:900);
+ else if(n==='ok')tone(520,.16,0);
+ else if(n==='bad')tone(220,.3,0,'sawtooth',.14,110);
+ else if(n==='win')[523,659,784,1047].forEach(function(f,i){tone(f,.24,i*.12,'triangle',.2)});
+ else if(n==='part'){tone(440,.2,0,'triangle',.2);tone(554,.3,.18,'triangle',.2)}
+ else if(n==='lose')[392,330,262].forEach(function(f,i){tone(f,.3,i*.2,'triangle',.2)})}
+function swell(){}function audioSync(){}
+function muteIcon(){$('mute').textContent=sndOn?'\uD83D\uDD0A':'\uD83D\uDD07'}
+$('mute').onclick=function(){sndOn=!sndOn;lsSet('court-snd',{on:sndOn});muteIcon();sfx('click')};
+try{sndOn=JSON.parse(localStorage.getItem('court-snd')).on!==false}catch(e){}muteIcon();
+// ---------- game state ----------
+function reset(sk){RUN++;setupCase();stopTimer();G={ph:'prep',got:{},used:{},tk:{},ex:{},rl:[],r:0,conf:30,lives:DI.lives,maxL:DI.lives,jy:50,jb:0,mood:'n',gav:0,ov:false,objDone:0,shown:[],bang:-9,bangN:0};P={x:180,y:360,f:1,mv:0};tgt=null;FL=[];RX=null;OBJ_T=-1;lastConf=30;shownConf=30;cnv=30;$('cn').textContent='30';hud();dlg(null);if(!sk){G.ph='title';busy=true;hud();showTitle()}}
+function hud(){var n=Object.keys(G.got).length;
+ $('objt').textContent=TM.on?'Answer within '+TM.sec+'s':G.ph==='title'?'Case file':G.ph==='prep'?'Evidence '+n+'/4: walk up to people in court.':G.ph==='trial'?(G.r===3?'Objection! Answer the prosecution.':'Round '+(G.r+1)+' of 4: walk to '+SP[R[G.r].spot].t+'.'):'Verdict';
+ $('fl').style.width=G.conf+'%';$('fl').style.background=G.conf>=80?'var(--good)':G.conf>=50?'var(--gold)':'var(--bad)';
+ if(G.conf!==lastConf){var tr=$('tr');tr.classList.remove('up','dn');void tr.offsetWidth;tr.classList.add(G.conf>lastConf?'up':'dn');lastConf=G.conf}
+ var SN=CUR.sn;$('ex').innerHTML=['A','B','C','D'].map(function(k){return '<span id="ex'+k+'" class="'+(G.used[k]?'us':G.got[k]?'on':'')+'">'+k+' '+SN[k]+'</span>'}).join('');
+ $('jf').style.width=G.jy+'%';$('jf').style.background=G.jy>=65?'var(--good)':G.jy>=35?'var(--gold)':'var(--bad)';
+ $('pips').innerHTML=Array.from({length:G.maxL},function(_,i){return '<i class="'+(i<G.lives?'on':'')+'"></i>'}).join('')}
+var dT;function dlg(h){var d=$('dlg'),dm=$('dim');clearTimeout(dT);if(h==null){d.classList.remove('show');dm.classList.remove('show');dT=setTimeout(function(){d.style.display='none'},380);busy=false;return}busy=true;tgt=null;d.innerHTML=h;d.style.display='flex';d.scrollTop=0;if(!d.classList.contains('show')){void d.offsetWidth;d.classList.add('show')}dm.classList.add('show');
+ [].forEach.call(d.querySelectorAll('[data-k]'),function(b){b.onclick=function(){sfx('click');CB[b.getAttribute('data-k')]()}})}
+var CB={};
+function btn(k,t,cls,fn){CB[k]=fn;return '<button class="ch '+(cls||'')+'" data-k="'+k+'">'+t+'</button>'}
+// ---------- transitions ----------
+function fadeTo(fn){var f=$('fade'),id=++FT;f.classList.add('on');busy=true;setTimeout(function(){fn();setTimeout(function(){if(id===FT)f.classList.remove('on')},60)},430)}
+function banner(t,s,c){var b=$('ban');b.style.color=c||'';b.innerHTML='<div>'+t+'</div>'+(s?'<small>'+s+'</small>':'');b.classList.remove('show');void b.offsetWidth;b.classList.add('show')}
+function renderTitle(){var c=CASES[SEL.c];$('th').innerHTML=c.title[0]+' <span>'+c.title[1]+'</span> '+c.title[2];
+ $('tdl').innerHTML=c.brief.map(function(r){return '<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>'}).join('');
+ $('sc').innerHTML=CASES.map(function(x,i){return '<button class="sg'+(i===SEL.c?' on':'')+'" data-i="'+i+'">'+x.tab+'</button>'}).join('');
+ $('sd').innerHTML=DIFS.map(function(x,i){return '<button class="sg'+(i===SEL.d?' on':'')+'" data-i="'+i+'">'+x.n+'</button>'}).join('');
+ $('sdn').textContent=DIFS[SEL.d].desc;
+ [].forEach.call($('sc').children,function(b){b.onclick=function(){SEL.c=+b.getAttribute('data-i');sfx('click');saveSet();renderTitle()}});
+ [].forEach.call($('sd').children,function(b){b.onclick=function(){SEL.d=+b.getAttribute('data-i');sfx('click');saveSet();renderTitle()}});
+ refreshBest()}
+var HOME=true,LIST=false;
+function lockWhy(i){var c=CASES[i];if(i>0&&caseStat(CASES[i-1]).st<1)return 'Clear '+CASES[i-1].tab;if(rankOf(career())<(c.rank|0))return 'Reach '+RANKS[c.rank][1];return ''}
+function caseStat(c){var st=-1,p=0;DIFS.forEach(function(_,d){var b=lsGet('best-'+c.id+'-'+d);if(b)st=Math.max(st,b.st);p+=lsGet('pts-'+c.id+'-'+d)||0});return{st:st,p:p}}
+renderTitle=function(){$('ttl').classList.toggle('hm',HOME);$('ttl').classList.toggle('lv',HOME&&LIST);
+ if(HOME){$('th').innerHTML=LIST?'All <span>cases</span>':'Court<span>room</span>';
+  var pr=rankOf(career()),nx=-1;CASES.forEach(function(c,i){if(nx<0&&!lockWhy(i)&&caseStat(c).st<3)nx=i});
+  var pn=$('pn');pn.style.display=nx<0?'none':'';if(nx>=0){pn.setAttribute('data-i',nx);pn.textContent=(caseStat(CASES[nx]).st<0?'Start':'Improve')+': '+CASES[nx].tab}
+  $('home').innerHTML=CASES.map(function(c,i){var s=caseStat(c),lk=lockWhy(i);return '<button class="hc" data-i="'+i+'"'+(lk?' disabled style="opacity:.5"':'')+'><span><b>'+c.tab+'</b><small>'+c.title.join(' ')+' · '+c.brief[0][1]+'</small></span><span class="st">'+(lk?'🔒 '+lk:s.st<0?'NEW':'★★★'.slice(0,s.st)+'☆☆☆'.slice(0,3-s.st))+'</span></button>'}).join('');
+  [].forEach.call($('home').children,function(b){b.onclick=function(){SEL.c=+b.getAttribute('data-i');HOME=false;LIST=true;sfx('click');saveSet();renderTitle();$('ttl').scrollTop=0}})}
+ else{var c=CASES[SEL.c];$('th').innerHTML=c.title[0]+' <span>'+c.title[1]+'</span> '+c.title[2];
+  $('tdl').innerHTML=c.brief.map(function(r){return '<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>'}).join('');
+  $('sd').innerHTML=DIFS.map(function(x,i){return '<button class="sg'+(i===SEL.d?' on':'')+'" data-i="'+i+'">'+x.n+'</button>'}).join('');
+  $('sdn').textContent=DIFS[SEL.d].desc;
+  [].forEach.call($('sd').children,function(b){b.onclick=function(){SEL.d=+b.getAttribute('data-i');sfx('click');saveSet();renderTitle()}})}
+ refreshBest()};
+$('bk').onclick=function(){HOME=true;LIST=true;sfx('click');renderTitle();$('ttl').scrollTop=0};
+$('hb').onclick=function(){LIST=false;sfx('click');renderTitle();$('ttl').scrollTop=0};
+$('ac').onclick=function(){LIST=true;sfx('click');renderTitle();$('ttl').scrollTop=0};
+$('pn').onclick=function(){SEL.c=+this.getAttribute('data-i');HOME=false;LIST=false;sfx('click');saveSet();renderTitle();$('ttl').scrollTop=0};
+$('rk').onclick=function(){var l=$('lad'),i=rankOf(career());if(l.style.display==='block'){l.style.display='none';return}l.innerHTML=RANKS.map(function(r,j){return '<div style="'+(j===i?'color:var(--gold);font-weight:700':j<i?'opacity:.6':'')+'">'+(j<=i?'✓ ':'• ')+r[1]+' · '+r[0]+' pts</div>'}).join('');l.style.display='block'};
+$('hbtn').onclick=function(){var h=$('how');h.style.display=h.style.display==='block'?'none':'block'};
+function toTitle(){HOME=true;LIST=false;fadeTo(function(){reset(false)})}
+function showTitle(){renderTitle();var t=$('ttl');t.classList.remove('out');t.style.display='flex';t.scrollTop=0}
+function popF(tx,c,x,y,s,dl){FL.push({t:t0+(dl||0),tx:tx,c:c,x:x,y:y,s:s,d:1.7})}
+function react(k){RX={t:t0,k:k}}
+// ---------- exhibit pickup ----------
+function c2s(x,y){var cr=cv.getBoundingClientRect(),sr=$('stage').getBoundingClientRect(),s=Math.min(cr.width/W,cr.height/CH),ox=(cr.width-W*s)/2;return{x:cr.left-sr.left+ox+x*s,y:cr.top-sr.top+(y+OY)*s}}
+function flyDoc(o,cb){var el=document.createElement('div');if(!el.animate||RM){cb();return}
+ var a=c2s(npcX(o),o.y-8),c=$('ex'+o.ex),sr=$('stage').getBoundingClientRect(),b=c?c.getBoundingClientRect():null,tx=b?b.left+b.width/2-sr.left:a.x,ty=b?b.top+b.height/2-sr.top:a.y,dx=tx-a.x,dy=ty-a.y;
+ el.className='fly';el.textContent=o.ex;$('stage').appendChild(el);
+ var an=el.animate([{transform:'translate('+a.x+'px,'+a.y+'px) scale(.6) rotate(-8deg)',opacity:0},
+ {transform:'translate('+a.x+'px,'+(a.y-28)+'px) scale(1.3) rotate(6deg)',opacity:1,offset:.25},
+ {transform:'translate('+(a.x+dx*.55)+'px,'+(a.y+dy*.55-44)+'px) scale(1) rotate(-5deg)',opacity:1,offset:.6},
+ {transform:'translate('+tx+'px,'+ty+'px) scale(.35) rotate(0deg)',opacity:.9}],{duration:950,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+ an.onfinish=function(){el.remove();cb()}}
+function talk(o){G.tk[o.id]=1;busy=true;tgt=null;o.pop=t0;sfx('pop');setTimeout(guard(function(){talk2(o)}),450)}
+function talk2(o){hud();dlg('<h2>'+o.n+'</h2><p>'+o.l+'</p><p class="pl">Exhibit '+o.ex+': '+EX[o.ex][0]+'</p><p style="color:var(--mut)">'+EX[o.ex][1]+'</p>'+btn('ok','Take Exhibit '+o.ex,'go',function(){take(o)}))}
+function take(o){dlg(null);busy=true;sfx('swish');
+ flyDoc(o,guard(function(){G.got[o.ex]=1;vib(18);hud();var c=$('ex'+o.ex);if(c)c.classList.add('pop');sfx('chime');
+  if(Object.keys(G.got).length===4)setTimeout(guard(allIn),550);else busy=false}))}
+function allIn(){dlg('<h2>Evidence secured</h2><p>You hold all four exhibits. Use each once in your three rounds. You can bring one back to answer an objection.</p>'+btn('ok','To the podium','go',function(){fadeTo(function(){G.ph='trial';hud();dlg(null);banner('The hearing begins','Round 1: walk to the podium')})}))}
+// ---------- trial ----------
+function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function pick4(pool,force){force=force||[];var rest=pool.filter(function(o){return force.indexOf(o)<0});for(var n=0;n<40;n++){var s=shuf(rest).slice(0,4-force.length).concat(force);if(s.some(function(o){return o[1]>=2})&&s.some(function(o){return o[1]<0}))return shuf(s)}return rest.slice(0,4-force.length).concat(force)}
+function round(){var r=R[G.r];busy=true;G.mood='n';var lieOn=(G.r===1&&LIE&&!r.obj);G.shown=lieOn?pick4(r.o.concat(CUR.lie.o),CUR.lie.o):pick4(r.o);G.pick=-1;
+ var h=r.obj?'<h2 style="color:var(--bad)">Objection!</h2><p class="pl">Senior Counsel for the State</p><p class="mu">Ground: '+(CUR.ground||GROUND)[r.key]+'</p><p>'+r.q+'</p><p style="color:var(--mut)">'+r.j+'</p>':'<h2>Judge: '+r.ph+'</h2><p>“'+r.j+'”</p>';
+ if(DI.hint===2&&r.hint)h+='<p class="mu"><b>Hint:</b> '+r.hint+'</p>';
+ G.shown.forEach(function(o,i){h+=btn('o'+i,o[0],'',function(){pickEx(i)})});dlg(h);startTimer()}
+function pickEx(i){G.pick=i;var r=R[G.r],o=G.shown[i];var h='<h2>Attach an exhibit?</h2><p style="color:var(--mut)">'+(r.obj?'You may bring back any exhibit to answer the objection.':'Each exhibit can be used once in the three rounds.')+'</p>';
+ Object.keys(G.got).forEach(function(k){if(r.obj||!G.used[k])h+=btn('x'+k,'<b>Exhibit '+k+':</b> '+EX[k][0]+'<br><small>'+EX[k][1]+'</small>','',function(){res(i,k)})});
+ h+=btn('xn','No exhibit','',function(){res(i,null)});dlg(h)}
+function res(i,k){stopTimer();var r=R[G.r],o=i<0?TO:G.shown[i],b=0,lab=i<0?'Time ran out':'No exhibit attached',ok=false;
+ if(k){G.used[k]=1;ok=o[2].indexOf(k)>=0;if(ok){b=8;lab='Exhibit '+k+' supports the point (+8)'}else{b=-4;lab='Exhibit '+k+' is not relevant (-4)'}if(!G.ex[k]||(ok&&!G.ex[k].ok))G.ex[k]={r:G.r,ok:ok}}
+ var st0=G.st||0,sb=(o[1]>=2&&st0>=1)?2*Math.min(st0,2):0,raw=o[1]*5+b+sb,ov=!!(r.obj&&ok);G.conf=Math.max(0,Math.min(100,G.conf+raw));
+ if(r.obj){G.ov=ov;G.objDone=1}G.jy=Math.max(0,Math.min(100,G.jy+Math.round(raw*.8)+(ov?4:0)));G.st=o[1]>=2?st0+1:0;G.rl[G.r]={raw:raw,k:k,ok:ok,ov:ov};
+ if(raw<0){G.lives--;shk=18;G.bang=t0;G.bangN=1}
+ G.mood=(raw>=15||ov)?'p':raw<0?'s':'n';hud();
+ popF(raw>0?'+'+raw:''+raw,raw>=15?'#5CC38C':raw>0?'#FBBF24':raw<0?'#F0645A':'#9AA6B5',180,92,32,0);
+ if(sb)popF('+'+sb+' streak','#5CC38C',100,112,16,.5);if(k)popF((b>0?'+':'')+b+' exhibit',b>0?'#5CC38C':'#F0645A',262,112,16,.3);
+ if(raw<0){sfx('bad');swell(2.2);vib([70,40,70])}else if(raw>=15||ov){sfx('good');swell(1.6);vib(30)}else{sfx('ok');swell(1.2);vib(15)}
+ react((raw>=15||ov)?'good':raw<0?'bad':'mid');
+ if(r.obj)setTimeout(function(){sfx('stamp');shk=8},600);
+ var jl=r.obj?(ov?'The judge overrules the objection. Senior counsel sits down.':'The judge sustains the objection.'):(raw>=15?'The judge nods and makes a note.':raw<0?'The judge frowns and raises the gavel.':'The judge’s face gives nothing away.');
+ var h=(r.obj?'<span class="big sm" style="color:var(--'+(ov?'good':'bad')+')">'+(ov?'Overruled':'Sustained')+'</span>':'<h2>'+(raw>=15?'Well argued':raw>=0?'Noted by the Court':'Warning from the Court')+'</h2>')+'<p class="'+(raw<0?'mi':'pu')+'">'+(raw>0?'+':'')+raw+' confidence. '+lab+'.</p><p>'+o[3]+'</p><p style="color:var(--mut);font-style:italic">'+jl+'</p>';
+ if(r.obj){if(!ov)h+='<p><b>Hint:</b> '+(!k?'Words alone did not settle it. The right exhibit would have overruled the objection.':'A different exhibit answers this objection.')+'</p>'}
+ else if(raw<0&&G.lives>0)h+='<p><b>Hint:</b> '+r.hint+'</p>';
+ else if(raw>=0&&k&&o[2]&&o[2].indexOf(k)<0)h+='<p><b>Hint:</b> a different exhibit fits this argument better.</p>';
+ if(raw<0)h+='<p class="mi">'+(G.lives>0?G.lives+(G.lives===1?' warning':' warnings')+' left.':'That was your last warning. The Court ends the hearing.')+'</p>';
+ if(!DI.hint)h=h.replace(/<p><b>Hint:<\/b>.*?<\/p>/g,'');
+ h+=btn('nx',(G.r===NR-1||G.lives<=0)?'Hear the verdict':'Continue','go',function(){G.r++;
+  if(G.r>=NR||G.lives<=0)verdictGo();
+  else if(G.r===3){dlg(null);busy=true;hud();setTimeout(guard(startObj),500)}
+  else{dlg(null);hud();banner('Round '+(G.r+1),G.r===2?'Closing argument: walk to the podium':RNM[G.r]+': walk to '+SP[R[G.r].spot].t)}});
+ dlg(h)}
+function startObj(){var k=['A','B','C','D'][Math.floor(Math.random()*4)],v=OB[k];
+ R[3]={ph:'Objection',j:v.j,spot:'pod',o:v.o,hint:v.hint,obj:1,key:k,q:v.q};
+ busy=true;tgt=null;hud();PX0=85+Math.sin(t0*.8)*28;OBJ_T=t0;G.objDone=0;
+ setTimeout(guard(function(){sfx('obj');swell(2);shk=10;vib([40,30,90]);react('bad');G.bang=t0;G.bangN=1;banner('Objection!','Senior counsel rises to object','#F0645A')}),350);
+ setTimeout(guard(round),1900)}
+function verdictGo(){G.ph='end';fadeTo(guard(verdict))}
+function verdict(){var jb=G.lives<=0?0:G.jy>=70?5:G.jy<=30?-5:0;G.conf=Math.max(0,Math.min(100,G.conf+jb));G.jb=jb;hud();G.gav=1;G.bang=t0;G.bangN=2;var held=G.lives<=0,w=!held&&G.conf>=DI.win,m=!held&&G.conf>=DI.split,st=held?0:w?(G.lives===G.maxL?3:2):m?1:0,nb=saveBest(st,G.conf);
+ var tx=w?'Acquitted. The Court gives '+CUR.who+' the benefit of doubt.':m?'The Court finds the case weak and orders a further inquiry.':'Convicted. The Court finds the prosecution’s account more credible.';
+ dlg('<span class="big" style="--d:1s;color:var(--'+(w?'good':m?'gold':'bad')+')">'+(w?'Case won':m?'Partial result':'Case lost')+'</span><p>'+tx+'</p><p style="font-size:32px;color:var(--gold);letter-spacing:3px;margin:0">'+'★★★'.slice(0,st)+'☆☆☆'.slice(0,3-st)+'</p><p style="color:var(--mut)">Confidence '+G.conf+' of 100'+(jb?' (jury '+(jb>0?'+':'')+jb+')':'')+'. Win at '+DI.win+', split at '+DI.split+'. Win with no warnings for three stars.'+(nb?' <b class="pu">New best!</b>':'')+'</p>'+btn('rc','See report card','go',report)+btn('rp','Argue it again','',again)+btn('tt','Change case or level','',toTitle));
+ sfx('gavel');setTimeout(function(){sfx('gavel')},450);react(w?'good':m?'mid':'bad');
+ setTimeout(function(){sfx('stamp');shk=14;vib([30,40,90]);sfx(w?'win':m?'part':'lose')},1300)}
+function report(){var good=0,rows='';
+ ['A','B','C','D'].forEach(function(k,i){var e=G.ex[k],cl,ic,st,tx;
+  if(e&&e.ok){good++;ic='✔';cl='pu';st='Used well';tx=RNM[e.r]+': it backed your argument.'+(e.r===3?' It overruled the objection.':'')}
+  else if(e){ic='✘';cl='mi';st='Misplaced';tx=RNM[e.r]+': it did not fit there. '+TIP[k]}
+  else{ic='○';cl='mu';st='Missed';tx=(G.lives<=0?'The hearing ended before you could use it. ':'You never used it. ')+TIP[k]}
+  rows+='<div class="row" style="animation-delay:'+(.15+i*.14)+'s"><span class="ic '+cl+'">'+ic+'</span><div><div class="pl">Exhibit '+k+': '+EX[k][0]+' <span class="'+cl+'">'+st+'</span></div><div class="sm2">'+tx+'</div></div></div>'});
+ var ob=R[3]&&R[3].key&&G.objDone?(G.ov?'You overruled the senior counsel’s objection ('+GROUND[R[3].key].toLowerCase()+').':'The senior counsel’s objection was sustained ('+GROUND[R[3].key].toLowerCase()+').'):'The objection round was never reached.';
+ var rrow='';for(var q=0;q<NR;q++){var en=G.rl[q],lt,sc,cl;if(!en){lt='Not reached';sc='–';cl='mu'}else{lt=en.k?'Exhibit '+en.k+(en.ok?' backed it':' did not fit'):'No exhibit';if(q===3)lt=(en.ov?'Overruled. ':'Sustained. ')+lt;sc=(en.raw>0?'+':'')+en.raw;cl=en.raw<0?'mi':en.raw>0?'pu':'mu'}rrow+='<div class="rr" style="animation-delay:'+(.75+q*.12)+'s"><div>'+RNM[q]+'<div class="sm2">'+lt+'</div></div><b class="'+cl+'">'+sc+'</b></div>'}
+ dlg('<h2>Report card</h2><p style="color:var(--mut)">Exhibits used well: '+good+' of 4. '+ob+' Warnings: '+(G.maxL-G.lives)+' of '+G.maxL+'. Jury mood '+G.jy+(G.jb?' ('+(G.jb>0?'+':'')+G.jb+' confidence)':'')+'.'+(LIE&&G.rl[1]?' The witness changed his story this time.':'')+'</p><div>'+rows+'</div><p class="pl">Round by round</p><div>'+rrow+'</div>'+btn('rp2','Argue it again','go',again)+btn('tt2','Change case or level','',toTitle))}
+function again(){fadeTo(function(){reset(true);banner('Gather the evidence','Walk up to the people marked with !')})}
+// input
+function pt(e){var r=cv.getBoundingClientRect(),s=Math.min(r.width/W,r.height/CH),ox=(r.width-W*s)/2,oy=0;return{x:(e.clientX-r.left-ox)/s,y:(e.clientY-r.top-oy)/s-OY}}
+$('stage').addEventListener('pointerdown',function(e){if(AC&&AC.state==='suspended'&&!paused&&!document.hidden)AC.resume();if(busy||paused||e.target.closest('#dlg')||e.target.closest('#mute')||e.target.closest('#pause'))return;var p=pt(e);tgt={x:Math.max(18,Math.min(W-18,p.x)),y:Math.max(100,Math.min(H-20,p.y))}});
+function togglePause(){if(G.ph==='title')return;paused=!paused;$('pz').style.display=paused?'flex':'none';var b=$('pzx');delete b.dataset.c;b.textContent='Restart case';if(paused){tgt=null;$('pzr').focus()}audioSync()}
+$('pause').addEventListener('click',togglePause);$('pzr').addEventListener('click',togglePause);
+$('pzm').addEventListener('click',function(){RM=!RM;saveSet();applyRM()});
+$('pzq').addEventListener('click',function(){RUN++;togglePause();toTitle()});
+$('pzx').addEventListener('click',function(){var b=$('pzx');if(!b.dataset.c){b.dataset.c='1';b.textContent='Tap again to restart';return}RUN++;togglePause();fadeTo(function(){reset(true);banner('Gather the evidence','Walk up to the people marked with !')})});
+applyRM();
+// Android back button
+var exitT=0;
+function guardBack(){try{if(!(history.state&&history.state.g))history.pushState({g:1},'')}catch(e){}}
+function exitNote(on){var n=$('exitn');if(!n){n=document.createElement('div');n.id='exitn';n.textContent='Press back again to exit';n.style.cssText='position:fixed;left:50%;bottom:32px;transform:translateX(-50%);background:#F6EAD0;color:#3A2418;border:1.5px solid #4A2F1B;border-radius:20px;padding:8px 16px;font-size:14px;white-space:nowrap;z-index:99';document.body.appendChild(n)}n.style.display=on?'block':'none'}
+function goBack(){
+ if(paused){togglePause();return true}
+ if(G.ph==='end'){RUN++;toTitle();return true}
+ if(G.ph!=='title'){togglePause();return true}
+ if(!HOME||LIST){HOME=true;LIST=false;renderTitle();$('ttl').scrollTop=0;return true}
+ if($('how').style.display==='block'){$('how').style.display='none';return true}
+ return false}
+window.addEventListener('popstate',function(){if(history.state&&history.state.g)return;
+ if(goBack()){guardBack();return}
+ exitNote(true);exitT=setTimeout(function(){exitNote(false);guardBack()},2000)});
+['click','keydown'].forEach(function(ev){document.addEventListener(ev,function(){clearTimeout(exitT);exitNote(false);guardBack()},true)});
+guardBack();
+$('start').addEventListener('click',function(){audioInit();sfx('gavel');saveSet();reset(true);busy=true;var t=$('ttl'),id=RUN;t.classList.add('out');setTimeout(function(){if(id!==RUN)return;t.style.display='none';G.bang=t0;G.bangN=1;busy=false;hud();banner('Gather the evidence','Walk up to the people marked with !')},600)});
+addEventListener('keydown',function(e){if(e.key==='Escape'){togglePause();return}if(!paused&&busy&&$('dlg').classList.contains('show')){var bs=$('dlg').querySelectorAll('.ch'),nk=+e.key;if(nk>=1&&nk<=bs.length){bs[nk-1].click();return}if(e.key==='Enter'){var gb=$('dlg').querySelector('.go');if(gb){gb.click();return}}}keys[e.key.toLowerCase()]=1});addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=0});
+// draw helpers
+function rr(x,y,w,h,r,f){cx.fillStyle=f;cx.beginPath();cx.roundRect(x,y,w,h,r);cx.fill()}
+var INK='#4A2F1B';function pl(x,y,w,h,r,f){rr(x,y,w,h,r,f);cx.strokeStyle=INK;cx.lineWidth=1.2;cx.beginPath();cx.roundRect(x,y,w,h,r);cx.stroke()}
+function shade(x,y,w,h){pl(x,y,w,h,5,'#9A5F36');rr(x+2,y+2,w-4,5,3,'#C58A55');cx.strokeStyle='#7A4626';cx.lineWidth=.8;cx.beginPath();for(var i=x+14;i<x+w-6;i+=22){cx.moveTo(i,y+10);cx.lineTo(i,y+h-3)}cx.stroke()}
+function fa(x){return Math.max(-1,Math.min(1,(P.x-x)/70))}
+function tie(x,y,c){cx.fillStyle='#F1F5F9';cx.beginPath();cx.moveTo(x-5,y-6);cx.lineTo(x+5,y-6);cx.lineTo(x,y+3);cx.fill();cx.fillStyle=c;cx.beginPath();cx.moveTo(x-1.6,y-3);cx.lineTo(x+1.6,y-3);cx.lineTo(x+2.2,y+7);cx.lineTo(x,y+9);cx.lineTo(x-2.2,y+7);cx.fill()}
+function person(x,y,c,o){cx.save();cx.translate(x,y+18);cx.scale(1.2,1.2);cx.translate(-x,-y-18);person0(x,y,c,o);cx.restore()}
+function person0(x,y,c,o){o=o||{};var r=o.role||'',ph=o.mv?Math.sin(t0*12):0,by=o.mv?-Math.abs(ph)*1.6:Math.sin(t0*2+x)*.6,f=o.f||0,sk=o.skin||'#E0A982',yy=y+by,m=o.m||'n',lw=r==='judge'?12:r==='saree'?11:10,hx=x+f*1.2,hs=o.hs||0,hc=o.hair||'#2A2220',hy=yy-13;
+ cx.fillStyle='#4A2F1B33';cx.beginPath();cx.ellipse(x,y+18,11,3.5,0,0,7);cx.fill();
+ [-1,1].forEach(function(s){var sw=ph*s*2.2,lf=o.mv?Math.max(0,ph*s)*2.2:0;if(!o.long){cx.fillStyle=o.pants||'#5A4636';cx.fillRect(x+s*4-2,yy+9,4,6+sw-lf)}cx.fillStyle=o.shoe||'#3A2418';cx.beginPath();cx.ellipse(x+s*4.2+f*1.2,y+16.5+sw-lf,4,2.4,0,0,7);cx.fill()});
+ cx.fillStyle=c;cx.beginPath();cx.roundRect(x-lw,yy-6,lw*2,o.long?19:16,[9,9,4,4]);cx.fill();cx.strokeStyle=INK;cx.lineWidth=1.1;cx.stroke();cx.save();cx.clip();cx.fillStyle='#4A2F1B26';cx.fillRect(x-lw,yy+4,lw*2,16);cx.restore();
+ if(r==='judge'||r==='adv'){cx.fillStyle='#F8FAFC';cx.fillRect(x-3,yy-6,2.5,8);cx.fillRect(x+.5,yy-6,2.5,8)}
+ if(r==='pros'||r==='wit'){cx.fillStyle=r==='pros'?'#2563EB':'#B45309';cx.beginPath();cx.moveTo(x-2,yy-6);cx.lineTo(x+2,yy-6);cx.lineTo(x+1.5,yy+7);cx.lineTo(x-1.5,yy+7);cx.fill()}
+ if(r==='saree'){cx.fillStyle='#F59E0B';cx.beginPath();cx.moveTo(x-8,yy-5);cx.lineTo(x-3,yy-6);cx.lineTo(x+9,yy+10);cx.lineTo(x+4,yy+10);cx.fill()}
+ if(r==='tech'){cx.fillStyle='#F8FAFC';cx.fillRect(x-2,yy-6,4,8)}
+ [-1,1].forEach(function(s){var hxp=x+s*(lw+2),hyp=yy+6+ph*(-s)*3;if(s===1&&o.arm){hxp=x+16;hyp=yy-8-o.arm}
+  cx.strokeStyle=r==='judge'?'#3E2340':c;cx.lineWidth=4.5;cx.lineCap='round';cx.beginPath();cx.moveTo(x+s*(lw-1),yy-3);cx.lineTo(hxp,hyp-1);cx.stroke();
+  if(r==='clerk'&&s===1){cx.fillStyle='#F8FAFC';cx.fillRect(hxp-2,hyp-6,7,10)}
+  cx.fillStyle=sk;cx.beginPath();cx.arc(hxp,hyp,2.6,0,7);cx.fill();
+  if(s===1&&o.arm){cx.fillStyle='#92400E';cx.fillRect(hxp-1,hyp-10,2,10);cx.fillRect(hxp-3,hyp-13,8,4)}});
+ if(hs===1){cx.fillStyle=hc;cx.beginPath();cx.roundRect(hx-10.5,hy-8,21,22,[9,9,4,4]);cx.fill()}
+ cx.fillStyle=sk;cx.beginPath();cx.arc(hx,hy,9,0,7);cx.fill();cx.strokeStyle=INK;cx.lineWidth=1.1;cx.stroke();
+ if(o.wig){cx.fillStyle='#F1F5F9';cx.beginPath();cx.arc(hx,hy-3,10.5,Math.PI,0);cx.fill();[-1,1].forEach(function(s){for(var i=0;i<3;i++){cx.beginPath();cx.arc(hx+s*10,hy-1+i*4.2,3.3,0,7);cx.fill()}})}
+ else{cx.fillStyle=hc;cx.beginPath();cx.arc(hx,hy-3,9.4,Math.PI,0);cx.fill();if(hs===2){cx.beginPath();cx.arc(hx,hy-12.5,4,0,7);cx.fill()}if(hs===3){cx.beginPath();cx.arc(hx-8.5,hy-1,2.4,0,7);cx.arc(hx+8.5,hy-1,2.4,0,7);cx.fill()}}
+ var ex=f*1.6;cx.fillStyle='#E5806A88';cx.beginPath();cx.arc(hx-5.5+ex,hy+4.5,2.2,0,7);cx.arc(hx+5.5+ex,hy+4.5,2.2,0,7);cx.fill();cx.fillStyle='#3A2418';cx.beginPath();cx.arc(hx-3.2+ex,hy+1,1.3,0,7);cx.arc(hx+3.2+ex,hy+1,1.3,0,7);cx.fill();
+ if(r==='clerk'||r==='wit'){cx.strokeStyle='#0F172A';cx.lineWidth=1;cx.beginPath();cx.arc(hx-3.2+ex,hy+1,2.8,0,7);cx.moveTo(hx+6+ex,hy+1);cx.arc(hx+3.2+ex,hy+1,2.8,0,7);cx.stroke()}
+ if(o.brow&&m==='s'){cx.strokeStyle=hc==='#EDEDF0'?'#64748B':'#1E293B';cx.lineWidth=1.6;cx.beginPath();cx.moveTo(hx-6,hy-4);cx.lineTo(hx-1.5,hy-1.5);cx.moveTo(hx+6,hy-4);cx.lineTo(hx+1.5,hy-1.5);cx.stroke()}
+ if(r==='saree'){cx.fillStyle='#DC2626';cx.beginPath();cx.arc(hx+f*1.4,hy-5,1.2,0,7);cx.fill()}
+ cx.strokeStyle='#7C2D12';cx.lineWidth=1.3;cx.beginPath();var mx=hx+f*1.4;
+ if(m==='p'){cx.arc(mx,hy+3.5,3,0.1,3)}else if(m==='s'){cx.arc(mx,hy+6.5,3,3.4,6)}else{cx.moveTo(mx-2.5,hy+5);cx.lineTo(mx+2.5,hy+5)}cx.stroke()}
+function label(t,x,y){cx.font='600 10px system-ui,sans-serif';cx.textAlign='center';var w=cx.measureText(t).width+10;pl(x-w/2,y-9,w,15,4,'#F6EAD0');cx.fillStyle='#4A2F1B';cx.fillText(t,x,y+2)}
+function mark(x,y,t,col,a){var al=Math.max(0,Math.min(1,a*7,(1.7-a)*2.5)),sc=1+Math.max(0,.25-a)*2;cx.save();cx.globalAlpha=al;cx.translate(x,y-a*9);cx.scale(sc,sc);cx.fillStyle='#FFFFFF';cx.beginPath();cx.arc(0,0,7,0,7);cx.fill();cx.fillStyle=col;cx.font='700 12px sans-serif';cx.textAlign='center';cx.fillText(t,0,4.3);cx.restore()}
+function bubble(x,y,t,col){cx.font='700 13px "sans-serif-condensed","Roboto Condensed","Arial Narrow",sans-serif';cx.textAlign='center';var w=cx.measureText(t).width+18;cx.fillStyle='#FFFFFF';cx.beginPath();cx.roundRect(x-w/2,y-12,w,22,6);cx.fill();cx.beginPath();cx.moveTo(x-4,y+9);cx.lineTo(x+3,y+9);cx.lineTo(x,y+16);cx.fill();cx.fillStyle=col;cx.fillText(t,x,y+4)}
+function dia(x,y,s){cx.beginPath();cx.moveTo(x,y-s);cx.lineTo(x+s,y);cx.lineTo(x,y+s);cx.lineTo(x-s,y);cx.fill()}
+function hrail(x1,x2,y){cx.fillStyle='#7A4626';cx.fillRect(x1,y,x2-x1,3);for(var x=x1+4;x<x2;x+=12)cx.fillRect(x,y+3,2,7)}
+function vrail(x,y1,y2){cx.fillStyle='#7A4626';cx.fillRect(x,y1,3,y2-y1);for(var y=y1+4;y<y2;y+=12)cx.fillRect(x+3,y,7,2)}
+function pillar(x){pl(x-7,8,14,72,3,'#F6EAD0');cx.fillStyle='#E3D0A8';cx.fillRect(x+2,10,4,68);pl(x-10,3,20,6,2,'#E9D6AE');pl(x-10,78,20,6,2,'#E9D6AE')}
+function flag(x){cx.fillStyle='#7A4626';cx.fillRect(x-1,4,2,48);[['#F2A04A',0],['#FFF6E0',5],['#4F9A52',10]].forEach(function(b){for(var i=0;i<26;i+=2){cx.fillStyle=b[0];cx.fillRect(x+2+i,8+b[1]+Math.sin(t0*3+i*.4)*1.4*i/26,2,5.2)}})}
+function scales(){pl(150,6,60,36,8,'#7B5E3B');cx.strokeStyle='#F4C25A';cx.fillStyle='#F4C25A';cx.lineWidth=2;cx.beginPath();cx.moveTo(180,12);cx.lineTo(180,34);cx.moveTo(166,18);cx.lineTo(194,18);cx.stroke();cx.fillRect(172,34,16,3);[166,194].forEach(function(px){cx.beginPath();cx.arc(px,26,5,0,Math.PI);cx.fill()})}
+function standBack(){pl(276,78,70,60,6,'#6B3F22');rr(282,84,58,44,4,'#8A5A38')}
+function standFront(){pl(276,112,70,26,5,'#9A5F36');cx.strokeStyle='#7A4626';cx.lineWidth=.8;cx.beginPath();for(var i=290;i<342;i+=14){cx.moveTo(i,119);cx.lineTo(i,135)}cx.stroke();pl(272,108,78,7,3,'#C58A55')}
+function lectern(){pl(167,158,26,16,3,'#9A5F36');cx.beginPath();cx.moveTo(160,151);cx.lineTo(200,151);cx.lineTo(194,160);cx.lineTo(166,160);cx.closePath();cx.fillStyle='#C58A55';cx.fill();cx.strokeStyle=INK;cx.lineWidth=1.2;cx.stroke();cx.fillStyle='#F4C25A';cx.fillRect(176,163,8,5)}
+function plant(x,y){cx.fillStyle='#4A2F1B33';cx.beginPath();cx.ellipse(x,y+16,13,4,0,0,7);cx.fill();cx.fillStyle='#6E8F5B';cx.strokeStyle=INK;cx.lineWidth=1.1;[[-8,-6,8],[8,-7,8],[0,-14,9],[-3,-3,9],[5,-3,8]].forEach(function(l){cx.beginPath();cx.arc(x+l[0],y+l[1],l[2],0,7);cx.fill();cx.stroke()});pl(x-9,y+2,18,14,4,'#B5483A')}
+function scene(){
+ cx.fillStyle='#E8D2A8';cx.fillRect(0,0,W,H);for(var y=70,k=0;y<H;y+=22,k++){cx.fillStyle=k%2?'#E2C897':'#E8D2A8';cx.fillRect(0,y,W,22)}cx.strokeStyle='#C9AA78';cx.lineWidth=.8;cx.beginPath();for(var y=70;y<H;y+=22){cx.moveTo(0,y+22);cx.lineTo(W,y+22)}cx.stroke();
+ cx.strokeStyle='#C9AA7899';cx.lineWidth=.7;cx.beginPath();for(var gy=70,gk=0;gy<H;gy+=22,gk++){for(var gz=0;gz<4;gz++){var g0=(gk*53+gz*97)%W;cx.moveTo(g0,gy+5+gz*3.5);cx.lineTo(g0+26,gy+5+gz*3.5)}for(var g1=(gk%2?45:0);g1<W;g1+=90){cx.moveTo(g1,gy);cx.lineTo(g1,gy+22)}}cx.stroke();cx.fillStyle='#F3E3C3';cx.fillRect(0,0,W,86);cx.fillStyle='#C98A5B';cx.fillRect(0,46,W,39);cx.fillStyle=INK;cx.fillRect(0,84,W,2.5);cx.fillRect(0,46,W,1.5);cx.strokeStyle='#B07848';cx.lineWidth=.8;cx.beginPath();for(var gx=15;gx<W;gx+=30){cx.moveTo(gx,50);cx.lineTo(gx,83)}cx.stroke();
+ [26,334].forEach(function(x){cx.beginPath();cx.moveTo(x-14,62);cx.lineTo(x-14,26);cx.arc(x,26,14,Math.PI,0);cx.lineTo(x+14,62);cx.closePath();cx.fillStyle='#A9D0D8';cx.fill();cx.strokeStyle=INK;cx.lineWidth=1.4;cx.stroke();cx.beginPath();cx.moveTo(x,12);cx.lineTo(x,62);cx.moveTo(x-14,38);cx.lineTo(x+14,38);cx.stroke()});
+ pillar(52);pillar(308);flag(82);scales();
+ pl(138,146,84,238,12,'#B5483A');pl(148,156,64,218,8,'#D86F55');cx.fillStyle='#F3D28A';dia(180,265,18);dia(180,205,7);dia(180,325,7);cx.strokeStyle='#F3D28A';cx.lineWidth=1.5;cx.beginPath();cx.roundRect(154,170,52,190,6);cx.stroke();cx.fillStyle='#E8B94F';for(var fx=138;fx<222;fx+=6)cx.fillRect(fx,384,2,5);[[95,70,170,36],[276,78,70,60],[28,90,60,30],[14,272,118,36],[228,272,118,36],[284,200,58,28],[161,151,38,19],[14,420,150,12],[14,452,150,12],[200,420,146,12],[200,452,146,12],[14,482,150,12],[200,482,146,12]].forEach(function(r){cx.fillStyle='#4A2F1B33';cx.beginPath();cx.roundRect(r[0]+2,r[1]+r[3]-3,r[2],8,4);cx.fill()});
+ shade(95,70,170,36);standBack();shade(28,90,60,30);shade(14,272,118,36);shade(228,272,118,36);shade(284,200,58,28);lectern();plant(24,196);plant(24,352);plant(336,352);
+ cx.fillStyle='#4A2F1B';cx.fillRect(298,204,30,16);cx.fillStyle='#9ED6C4';cx.fillRect(300,206,26,10);
+ 
+ shade(14,420,150,12);shade(14,452,150,12);shade(200,420,146,12);shade(200,452,146,12);
+ hrail(0,150,386);hrail(210,360,386);
+ var sk=[['#6A8FB5',40,430],['#C9674F',100,430],['#7FA86B',230,430],['#9C7CB0',300,430],['#C9A24A',332,430],['#D4A24A',120,460],['#4FA5A0',250,460],['#B07A8A',50,460],['#7A8AB5',310,460]],rg=RX?t0-RX.t:9;
+ sk.forEach(function(s,i){if(i===5){shade(14,452,150,12);shade(200,452,146,12)}var xo=0,yo=0,mk=0,m=G.jy>=65?'p':G.jy<=35?'s':'n';
+  if(rg<1.7){var dc=1-rg/1.7;
+   if(RX.k==='good'){yo=-Math.abs(Math.sin(rg*10+i*.8))*4*dc;m='p';if(i%2===0)mk=1}
+   else if(RX.k==='bad'){xo=Math.sin(rg*26+i*1.7)*1.8*dc;m='s';if(i%3!==2)mk=2}
+   else{yo=Math.sin(rg*6+i)*1.4*dc;if(i%2)mk=3}}
+  if(RM){xo=0;yo=0}person(s[1]+xo,s[2]+12+yo,s[0],{hair:['#3A2E28','#1C1816','#5A4A3A'][i%3],hs:[0,1,2,3,2,0,1,3,1][i],f:fa(s[1]),skin:['#D9A07C','#B9805C','#E8B894'][i%3],m:m});
+  if(mk)mark(s[1]+xo,s[2]-28,mk===3?'?':'!',mk===1?'#2E9E64':mk===2?'#C0392B':'#8A6A1E',rg)});
+ shade(14,482,150,12);shade(200,482,146,12);slabel('Judge',180,124);slabel('Witness stand',311,146);slabel('Prosecution',73,320);slabel('Defence table',287,320)}
+function slabel(t,x,y){if(Math.abs(P.x-x)<55&&Math.abs(P.y+30-y)<20)return;label(t,x,y)}
+function sp(x,y,r,a){var q=cx.createRadialGradient(x,y,2,x,y,r);q.addColorStop(0,'rgba(255,225,150,'+a+')');q.addColorStop(1,'rgba(255,225,150,0)');cx.fillStyle=q;cx.fillRect(x-r,y-r,r*2,r*2)}
+function light(){[26,334].forEach(function(wx){var g=cx.createRadialGradient(wx,70,4,wx,110,110);g.addColorStop(0,'#FFE9A844');g.addColorStop(1,'#FFE9A800');cx.fillStyle=g;cx.fillRect(0,40,W,200);var d=wx<180?70:-70;cx.fillStyle='#FFF3C81A';cx.beginPath();cx.moveTo(wx-12,62);cx.lineTo(wx+12,62);cx.lineTo(wx+d+30,230);cx.lineTo(wx+d-30,230);cx.fill()})}
+function frame(ts){t0=ts/1000;var dt=Math.min(.1,t0-LT);LT=t0;
+ // move
+ var dx=0,dy=0;if(!busy&&!paused){if(keys.arrowleft||keys.a)dx=-1;if(keys.arrowright||keys.d)dx=1;if(keys.arrowup||keys.w)dy=-1;if(keys.arrowdown||keys.s)dy=1;
+  if(dx||dy){tgt=null}else if(tgt){var ex=tgt.x-P.x,ey=tgt.y-P.y,d=Math.hypot(ex,ey);if(d>3){dx=ex/d;dy=ey/d}else tgt=null}}
+ P.mv=(dx||dy)&&!busy?1:0;if(P.mv){var l=Math.hypot(dx,dy)||1,step=126*Math.min(dt,.05);if(tgt)step=Math.min(step,Math.hypot(tgt.x-P.x,tgt.y-P.y));P.x=Math.max(18,Math.min(W-18,P.x+dx/l*step));P.y=Math.max(100,Math.min(H-20,P.y+dy/l*step));if(dx)P.f=dx}
+ // triggers
+ if(!busy&&!paused){if(G.ph==='prep')NPC.forEach(function(o){if(!G.tk[o.id]&&!busy&&Math.hypot(npcX(o)-P.x,o.y-P.y)<34)talk(o)});
+  else if(G.ph==='trial'&&G.r<3){var s=SP[R[G.r].spot];if(Math.hypot(s.x-P.x,s.y-P.y)<14)round()}}
+ if(TM.on&&!paused&&!document.hidden){TM.left-=dt;var sc=Math.max(0,Math.ceil(TM.left));if(sc!==TM.sec){TM.sec=sc;$('objt').textContent='Answer within '+sc+'s'}var tb=$('tmb');tb.style.width=Math.max(0,TM.left/TM.max*100)+'%';tb.style.background=TM.left<=5?'var(--bad)':'var(--gold)';if(TM.left<=0){TM.on=false;res(G.pick>=0?G.pick:-1,null)}}
+ // confidence counter
+ var df=G.conf-shownConf;if(Math.abs(df)>.05){shownConf+=df*.1;if(Math.abs(G.conf-shownConf)<.4)shownConf=G.conf;var rs=Math.round(shownConf);if(rs!==cnv){cnv=rs;$('cn').textContent=rs}}
+ cx.setTransform(Q,0,0,Q,0,0);cx.fillStyle='#3A2418';cx.fillRect(0,0,W,CH);cx.save();cx.translate(0,OY);if(shk>0){if(!RM)cx.translate((Math.random()-.5)*shk/2,(Math.random()-.5)*shk/2);shk-=1}
+ scene();
+ // objective ring
+ if(G.ph==='trial'&&G.r<3&&!busy){var s2=SP[R[G.r].spot],pu=3+Math.sin(t0*5)*2;cx.strokeStyle='#FBBF24';cx.lineWidth=2.5;cx.beginPath();cx.ellipse(s2.x,s2.y+14,16+pu,7+pu/2,0,0,7);cx.stroke()}
+ if(G.ph==='prep')NPC.forEach(function(o){if(!G.tk[o.id]){cx.fillStyle='#FBBF24';cx.font='700 16px sans-serif';cx.textAlign='center';cx.fillText('!',npcX(o),o.y-(o.id==='wife'?64:44)+Math.sin(t0*4)*2)}});
+ var jm=G.mood;person(180,64,'#5B3A5E',{role:'judge',long:1,wig:1,hair:'#EDEDF0',m:jm,brow:1,f:fa(180),arm:(t0-G.bang<G.bangN*0.5&&Math.sin(t0*14)>0)?6:0});
+ shade(95,70,170,36);person(311,106,'#6E8F5B',{role:'wit',hair:'#4A3A30',shoe:'#2A1C14',f:fa(311)});standFront();
+ var RO={clerk:{role:'clerk',hs:0},tech:{role:'tech',hs:0,skin:'#C08A66'},pros:{role:'pros',hs:0,hair:'#1C1816',shoe:'#1A1210'},wife:{role:'saree',long:1,hs:2,hair:'#1C1816',skin:'#C99874'}};
+ NPC.forEach(function(o){var x=o.x,y=o.y,q=RO[o.id],f=fa(x),mv=0;
+  if(o.pace){
+   x=85+Math.sin(t0*.8)*28;f=Math.cos(t0*.8)>0?1:-1;mv=1}
+  person(x,y,o.c,Object.assign({mv:mv,f:f},q));if(o.id==='clerk')shade(28,90,60,30);
+  if(!G.tk[o.id]&&G.ph==='prep')label(o.n,x,o.id==='wife'?y-48:y+30);
+  if(o.pop&&t0-o.pop<.5){var bb=Math.min(1,(t0-o.pop)*8);rr(x-14,y-52-bb*4,28,16,8,'#FFFFFF');cx.fillStyle='#1A1405';cx.textAlign='center';cx.font='700 12px sans-serif';cx.fillText('...',x,y-40-bb*4)}
+});
+ var sx=287,sy=254,sf=fa(287),smv=0;if(OBJ_T>=0){var q2=Math.min(1,(t0-OBJ_T)*.9);q2=q2*q2*(3-2*q2);sx=287-107*q2;sy=254+46*q2;smv=q2<1?1:0;sf=q2<1?-1:fa(sx)}
+ person(sx,sy,'#7A3B3B',{role:'adv',hair:'#9AA0A8',hs:0,skin:'#C99874',mv:smv,f:sf,brow:1,m:G.mood==='p'?'s':G.mood==='s'?'p':'n'});label('Senior counsel',sx,sy+30);
+ if(OBJ_T>=0&&!G.objDone&&G.ph==='trial'&&t0-OBJ_T>.3){var jt=t0-OBJ_T<.9?Math.sin(t0*45)*1.4:0;bubble(sx+jt,sy-64,'OBJECTION!','#C0202E')}
+ person(P.x,P.y,'#3E4A7A',{role:'adv',mv:P.mv,f:P.f*.8,m:G.ph==='end'?(G.conf>=50?'p':'s'):'n'});label('You',P.x,P.y+30);
+ // floating score pop-ups
+ FL=FL.filter(function(f){return t0-f.t<f.d});
+ FL.forEach(function(f){var a=t0-f.t;if(a<0)return;var al=a<.15?a/.15:a>f.d-.4?Math.max(0,(f.d-a)/.4):1,sc=1+Math.max(0,.25-a)*3;cx.save();cx.globalAlpha=al;cx.translate(f.x,f.y-a*20);cx.scale(sc,sc);cx.font='700 '+f.s+'px "sans-serif-condensed","Roboto Condensed","Arial Narrow",sans-serif';cx.textAlign='center';cx.lineJoin='round';cx.lineWidth=5;cx.strokeStyle='#000D';cx.strokeText(f.tx,0,0);cx.fillStyle=f.c;cx.fillText(f.tx,0,0);cx.restore()});
+ light();cx.restore();
+ cx.save();cx.translate(0,OY);var v=cx.createRadialGradient(W/2,H*0.4,120,W/2,H/2,380);v.addColorStop(0,'#0000');v.addColorStop(1,'#4A2F1B77');cx.fillStyle=v;cx.fillRect(0,0,W,H);
+ var lg=cx.createRadialGradient(180,70,10,180,200,320);lg.addColorStop(0,'#FFE9A833');lg.addColorStop(1,'#0000');cx.fillStyle=lg;cx.fillRect(0,0,W,H);cx.restore();
+ requestAnimationFrame(frame)}
+reset(false);requestAnimationFrame(frame);
+</script><script>if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(function(){})</script>
+</body></html>
